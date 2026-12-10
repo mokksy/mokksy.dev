@@ -5,4 +5,16 @@
     <h2 class="section-title">{{ $w.title }}</h2>
     <p class="section-sub">{{ $w.sub | replaceRE `\n+` " " | strings.TrimSpace }}</p>
   </div>
+
+  {{ if $w.problems }}
+  <div class="problem-grid reveal">
+    {{ range $w.problems }}
+    <div class="problem-card">
+      <div class="problem-icon" aria-hidden="true">{{ .icon }}</div>
+      <h3>{{ .title }}</h3>
+      <p>{{ .description }}</p>
+    </div>
+    {{ end }}
+  </div>
+  {{ end }}
 </section>

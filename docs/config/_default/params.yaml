@@ -32,7 +32,7 @@ author:
 
 features:
   - icon: ⚡️
-    title: True SSE and Streaming
+    title: True SSE & Streaming
     description: >-
       Native Server-Sent Events and chunked response streams with controllable timing between chunks.
   - icon: 🎯
@@ -51,7 +51,7 @@ features:
     title: Framework Friendly
     description: >-
       Use Mokksy with Spring Boot, Quarkus, Ktor, JVM SDK clients, and any HTTP client that accepts a base URL.
-  - icon: 🧪
-    title: AI-Mocks Layer
+  - icon: 🛡️
+    title: No API Keys / No Rate Limits
     description: >-
-      Add provider-specific OpenAI, Anthropic, Gemini, Ollama, and A2A mocks when the dependency is an AI API.
+      Test against mocked external services without credentials, quotas, or provider outages. Works offline and in air-gapped CI.

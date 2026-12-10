@@ -14,15 +14,16 @@ hero:
     highlight: HTTP APIs
     suffix: with real-world behavior
   sub: |
-    Mokksy is a mock Streaming HTTP and SSE server for deterministic Java and Kotlin
-    integration testing. Test streaming APIs, retries, timeouts, and failure paths
-    through real HTTP behavior. Testing AI providers? Use AI-Mocks, built on Mokksy.
+    Mokksy is a mock HTTP and SSE server for deterministic Java and Kotlin
+    integration testing. Replace external services in tests with real HTTP behavior —
+    streaming, SSE, chunk delays, retries, timeouts, and failure simulation.
+    No API keys. No rate limits. Runs in CI.
   primary_cta:
     label: 🦊 Start with Mokksy
     url: /docs/mokksy/quick-start/
   secondary_cta:
-    label: 🤖 Explore AI-Mocks
-    url: /docs/ai-mocks/
+    label: 📖 See the comparison
+    url: /docs/compare/wiremock/
   github_cta:
     label: ⭐ Star on GitHub
   carousel:
@@ -33,13 +34,32 @@ hero:
     copy_aria: Copy code
 
 why:
-  aria_label: What problem Mokksy solves
-  label: Why it matters
-  title: Catch failures before production
+  aria_label: Why Mokksy
+  label: Why Mokksy?
+  title: Test the failures unit tests miss
   sub: |
-    Unit tests don’t cover timeouts, retries, or streaming behavior.
-    Mokksy lets you test real HTTP interactions — including slow responses,
-    partial streams, and hanging streams — in a deterministic way.
+    Most test suites verify happy paths. Production fails on timeouts, retries,
+    partial streams, and connection drops. Mokksy lets you reproduce these in CI
+    with real HTTP behavior — deterministically, without external dependencies.
+  problems:
+    - icon: "🌊"
+      title: Streaming APIs & SSE
+      description: "Mock true Server-Sent Events and chunked responses. Test clients that process data incrementally."
+    - icon: "⏱️"
+      title: Chunk-level delays
+      description: "Control timing between individual stream chunks. Verify timeout handling and buffering behavior."
+    - icon: "🔄"
+      title: Retry scenarios
+      description: "Simulate 429 Too Many Requests with Retry-After headers. Test exponential backoff and retry logic."
+    - icon: "⚡"
+      title: Timeout testing
+      description: "Delayed responses and hanging streams. Verify client read timeouts, cancellation, and fallback paths."
+    - icon: "🧩"
+      title: Partial failures
+      description: "Send incomplete responses or malformed chunks. Test parser resilience and partial-data handling."
+    - icon: "🔌"
+      title: Connection drops
+      description: "Simulate abrupt connection termination. Verify reconnect logic and idempotency handling."
 
 integrations:
   aria_label: Supported integrations
@@ -63,7 +83,7 @@ integrations:
 features_section:
   aria_label: Features
   id: features
-  label: Why Mokksy
+  label: Key capabilities
   title_line1: Test real HTTP behavior
   title_line2: with confidence
   sub: |
@@ -104,7 +124,128 @@ cta:
     label: 🦊 Start with Mokksy
     url: /docs/mokksy/quick-start/
   secondary:
-    label: 🤖 Explore AI-Mocks
-    url: /docs/ai-mocks/
+    label: 📖 See the comparison
+    url: /docs/compare/wiremock/
   github_secondary:
     label: ⭐ Star on GitHub
+
+architecture:
+  aria_label: Product architecture
+  label: Architecture
+  title: Two layers, one foundation
+  sub: |
+    Choose the right level of abstraction for your test scenario.
+  cards:
+    - title: Mokksy
+      description: |
+        Core HTTP and SSE mock server. Stub any HTTP dependency — REST, webhooks, file uploads, streaming APIs, SSE endpoints. Control status, headers, body, chunks, delays, and failures in test code.
+      action: View Mokksy docs
+      href: /docs/mokksy/
+      icon: "🦊"
+    - title: AI-Mocks
+      description: |
+        Provider-specific AI mocking toolkit built on Mokksy. Test OpenAI, Anthropic, Gemini, Ollama, and A2A clients with compatible request/response formats, streaming behavior, and error payloads — no live API keys needed.
+      action: View AI-Mocks docs
+      href: /docs/ai-mocks/
+      icon: "🤖"
+  relationship: |
+    <strong>Mokksy</strong> is the foundation — a real HTTP/SSE server your tests talk to.
+    <strong>AI-Mocks</strong> layers provider-shaped DSLs on top, so you write `openai.completion { ... } responds { ... }` instead of raw HTTP stubs.
+  diagrams:
+    - title: "Application → Mokksy → External Service Replacement"
+      content: |
+        ┌─────────────────┐     HTTP      ┌──────────┐     HTTP      ┌──────────────────┐
+        │  Your Application │ ───────────▶ │  Mokksy  │ ───────────▶ │  External Service │
+        │  (Under Test)     │              │  Server  │   (stubbed)  │  (Payment, AI,    │
+        └─────────────────┘              └──────────┘              │  Telecom, etc.)  │
+                                                                     └──────────────────┘
+
+        In tests: Application → Mokksy (no external call)
+    - title: "SSE Streaming Flow"
+      content: |
+        ┌──────────┐                    ┌──────────┐                    ┌──────────┐
+        │  Client  │                    │  Mokksy  │                    │  Stream  │
+        │          │                    │  Server  │                    │  Chunks  │
+        └────┬─────┘                    └────┬─────┘                    └────┬─────┘
+             │                                 │                             │
+             │ 1. GET /events                  │                             │
+             ├────────────────────────────────▶│                             │
+             │                                 │ 2. Accept connection        │
+             │                                 │ 3. Emit chunk (delay 100ms) │
+             │◀──────────────── "data: A" ─────┤                             │
+             │                                 │ 4. Emit chunk (delay 50ms)  │
+             │◀──────────────── "data: B" ─────┤                             │
+             │                                 │ 5. Close / keep alive       │
+             │◀────────────────────────────────┤                             │
+    - title: "AI-Mocks Layering Over Mokksy"
+      content: |
+        ┌─────────────────────────────────────────────────────────────┐
+        │                     Your Test Code                           │
+        │  openai.completion { model("gpt-4o") } responds { ... }     │
+        └──────────────────────────┬──────────────────────────────────┘
+                                   │ provider-shaped DSL
+                                   ▼
+        ┌─────────────────────────────────────────────────────────────┐
+        │                      AI-Mocks                                │
+        │  • Request/response builders for OpenAI, Anthropic, etc.    │
+        │  • Streaming chunk formatting (SSE-compatible)              │
+        │  • Provider-specific error payloads                         │
+        └──────────────────────────┬──────────────────────────────────┘
+                                   │ delegates to
+                                   ▼
+        ┌─────────────────────────────────────────────────────────────┐
+        │                        Mokksy                                │
+        │  • Real HTTP/SSE server on random port                      │
+        │  • Chunk-level streaming, delays, failure simulation        │
+        │  • Request matching, verification, journal                  │
+        └─────────────────────────────────────────────────────────────┘
+
+comparison:
+  aria_label: Mokksy vs WireMock
+  label: Comparison
+  title: Mokksy vs WireMock
+  sub: |
+    WireMock is a mature general-purpose HTTP stubbing tool. Mokksy focuses on Kotlin/Java integration tests where streaming, SSE, and deterministic failure simulation are first-class concerns.
+  table:
+    headers: ["Capability", "Mokksy", "WireMock"]
+    rows:
+      - ["True SSE support", "✅ `respondsWithSseStream` with event chunks", "Limited — requires custom extensions"]
+      - ["Chunk-level streaming control", "✅ Direct chunk API + Flow/Stream builders", "Chunked Dribble Delay divides fixed body"]
+      - ["Inter-chunk timing", "✅ `delayBetweenChunks` per test", "Total duration + chunk count determines pacing"]
+      - ["Long-lived streams for timeout tests", "✅ Flow with `awaitCancellation()`", "Not a core documented pattern"]
+      - ["Connection-level fault injection", "✅ Hanging streams, partial responses, malformed chunks", "Documented: malformed chunks, connection reset"]
+      - ["Verification API", "✅ Request journal + stub verification", "✅ Yes"]
+      - ["Kotlin-first DSL & Java API", "✅ Native Kotlin DSL + Java-friendly API", "Java DSL; Kotlin via Java API"]
+      - ["AI/LLM provider mocks", "✅ AI-Mocks (OpenAI, Anthropic, Gemini, Ollama, A2A)", "Not a core provider toolkit"]
+      - ["Embed in Ktor application", "✅ `Application.mokksy()`, `Route.mokksy()`", "Not an equivalent embedding API"]
+  when_mokksy:
+    - You test clients that consume SSE or streaming APIs
+    - You need Kotlin/Java tests defining SSE events and stream chunks directly in test code
+    - You want concise Kotlin DSLs and Java-friendly APIs in JVM test suites
+    - You use AI provider SDKs and want AI-Mocks on top of a real HTTP/SSE mock server
+  when_wiremock:
+    - Your team has a mature WireMock setup and its delay/fault APIs cover your scenarios
+    - You need connection-reset or malformed-response faults WireMock documents directly
+
+enterprise:
+  aria_label: Enterprise trust signals
+  label: Production ready
+  title: Built for production test suites
+  sub: |
+    Teams in fintech, telecom, and platform engineering use Mokksy to replace flaky external dependencies with deterministic, CI-friendly mocks.
+  signals:
+    - icon: "✅"
+      title: CI-friendly by design
+      description: "No network calls, no API keys, no rate limits. Runs in GitHub Actions, GitLab CI, Jenkins, or air-gapped environments."
+    - icon: "🎯"
+      title: Deterministic execution
+      description: "Same test, same result — every run. No flakiness from external service latency, outages, or quota exhaustion."
+    - icon: "🔐"
+      title: No credentials required
+      description: "Test payment gateways, telecom provisioning, document processing, and AI providers without production secrets in CI."
+    - icon: "🏦"
+      title: Fintech & telecom use cases
+      description: "Risk scoring, payment authorization, fraud checks, SIM provisioning, billing APIs — mock the full contract, not just the happy path."
+    - icon: "⚙️"
+      title: Docker & file-based config
+      description: "Run Mokksy as a standalone container in testcontainers or CI pipelines. Load stubs from YAML for shared contract testing."

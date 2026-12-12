@@ -22,7 +22,7 @@ Application under test -> Mokksy -> Stubbed external HTTP API
 
 ## Example
 
-Follow the [Quick Start](../quick-start/) for setup. The Java and Kotlin snippets run inside a test or a function, with the imports from the Quick Start.
+Follow the [Quick Start](../quick-start/) for setup. Each example defines a small risk client to represent the application code. The Java and Kotlin snippets run inside a test or a function, with the imports from the Quick Start.
 
 {{< code-tabs >}}
 {{< tab lang="typescript" >}}
@@ -30,68 +30,96 @@ Follow the [Quick Start](../quick-start/) for setup. The Java and Kotlin snippet
 import assert from "node:assert/strict";
 import { MokksyClient, MokksyServer } from "@mokksy/mokksy";
 
+function riskClient(baseUrl: string) {
+  return {
+    check(customerId: number, amount: number) {
+      return fetch(`${baseUrl}/risk/check`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ customerId, amount }),
+      });
+    },
+  };
+}
+
 using server = await MokksyServer.start();
 const mokksy = new MokksyClient(server.baseUrl);
 
-await mokksy.register({
+const stubId = await mokksy.register({
   method: "POST",
   path: "/risk/check",
-  bodyContains: ["customer-123"],
+  match: [
+    { path: "/customerId", equals: 123 },
+    { path: "/amount", equals: 2500 },
+  ],
   respond: { kind: "raw", status: 202, body: { decision: "review" } },
 });
 
-const response = await fetch(`${mokksy.baseUrl}/risk/check`, {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify({ customerId: "customer-123", amount: 2500 }),
-});
+const response = await riskClient(mokksy.baseUrl).check(123, 2500);
 
 assert.equal(response.status, 202);
 assert.deepEqual(await response.json(), { decision: "review" });
 await mokksy.verifyNoUnexpectedRequests();
-await mokksy.verifyNoUnmatchedStubs();
+assert.equal((await mokksy.requests(stubId)).length, 1);
 ```
 {{< /tab >}}
 {{< tab lang="java" >}}
 ```java
+record RiskClient(String baseUrl) {
+    HttpResponse<String> check(int customerId, int amount) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(baseUrl + "/risk/check"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(
+                "{\"customerId\":%d,\"amount\":%d}".formatted(customerId, amount)))
+            .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    }
+}
+
 try (var mokksy = MokksyServer.start()) {
     var body = "{\"decision\":\"review\"}";
-    mokksy.stub(HttpStub.Method.POST, "/risk/check")
-        .bodyContains("customer-123")
+    var stub = mokksy.stub(HttpStub.Method.POST, "/risk/check")
+        .matchEquals("/customerId", "123")
+        .matchEquals("/amount", "2500")
         .reply(new HttpStub.BodyStatus(202), body, "application/json");
 
-    var request = HttpRequest.newBuilder(URI.create(mokksy.baseUrl() + "/risk/check"))
-        .header("Content-Type", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString("{\"customerId\":\"customer-123\",\"amount\":2500}"))
-        .build();
-    var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    var response = new RiskClient(mokksy.baseUrl()).check(123, 2500);
 
     if (response.statusCode() != 202 || !response.body().equals(body)) {
         throw new AssertionError(response);
     }
     mokksy.verifyNoUnexpectedRequests();
-    mokksy.verifyNoUnmatchedStubs();
+    if (stub.matchCount() != 1) {
+        throw new AssertionError("Expected one matching risk request");
+    }
 }
 ```
 {{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
+class RiskClient(private val baseUrl: String) {
+    fun check(customerId: Int, amount: Int): HttpResponse<String> {
+        val request = HttpRequest.newBuilder(URI.create(baseUrl + "/risk/check"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("""{"customerId":$customerId,"amount":$amount}"""))
+            .build()
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
+    }
+}
+
 MokksyServer.start().use { mokksy ->
     val body = """{"decision":"review"}"""
-    mokksy.stub(HttpStub.Method.POST, "/risk/check")
-        .bodyContains("customer-123")
+    val stub = mokksy.stub(HttpStub.Method.POST, "/risk/check")
+        .matchEquals("/customerId", "123")
+        .matchEquals("/amount", "2500")
         .reply(body, status = HttpStub.BodyStatus(202), contentType = "application/json")
 
-    val request = HttpRequest.newBuilder(URI.create(mokksy.baseUrl() + "/risk/check"))
-        .header("Content-Type", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString("""{"customerId":"customer-123","amount":2500}"""))
-        .build()
-    val response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
+    val response = RiskClient(mokksy.baseUrl()).check(123, 2500)
 
     check(response.statusCode() == 202)
     check(response.body() == body)
     mokksy.verifyNoUnexpectedRequests()
-    mokksy.verifyNoUnmatchedStubs()
+    check(stub.matchCount() == 1)
 }
 ```
 {{< /tab >}}

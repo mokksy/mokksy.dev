@@ -1172,6 +1172,7 @@
   }
   .hero-actions { flex-direction: column; align-items: center; }
   .hero-carousel { margin-top: 40px; }
+  .hero-terminal .hero-dots { display: none; }
   .hero-terminal .tab-panel { height: clamp(200px, 50vh, 340px); }
   .hero-terminal .chroma .ln,
   .hero-terminal .chroma .lnt { display: none; }

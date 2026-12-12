@@ -29,7 +29,7 @@ console.log(result.choices[0].message.content); // Hello!
 ```
 
 ```java
-// Start the mock server
+// Start one mock server for the suite. Call mokksy.close() after all tests.
 var mokksy = MokksyServer.start();
 
 // Stub a chat completion
@@ -54,7 +54,7 @@ System.out.println(result.choices().get(0).message().content().get()); // Hello!
 ```
 
 ```kotlin
-// Start the mock server
+// Start one mock server for the suite. Call mokksy.close() after all tests.
 val mokksy = MokksyServer.start()
 
 // Stub a chat completion

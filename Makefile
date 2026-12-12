@@ -33,7 +33,7 @@ knit:
 
 .PHONY: build
 build: knit
-	cd docs && hugo --cleanDestinationDir --minify
+	cd docs && hugo --panicOnWarning --cleanDestinationDir --minify
 
 .PHONY: lint
 lint:

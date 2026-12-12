@@ -69,8 +69,28 @@ stubs:
 
 A YAML entry can specify `name`, `method` (defaults to GET), `path`, and `response`. Its optional `match`
 object accepts `bodyContains`, `headers`, `cookies`, and `cookiePatterns`. The `response.type` defaults to
-`plain`. Set it to `sse` or `stream` and supply `chunks` for a streaming response. The server loads these stubs
-before it opens the port. Use the admin API below for provider-specific replies and scripted or live streams.
+`plain`. For `sse` and `stream` responses, supply at least one string in `response.chunks`. Each string becomes
+an SSE data event for `sse`, or is sent as written for `stream`. Both respond with HTTP 200.
+
+```yaml
+stubs:
+  - path: /events
+    response:
+      type: sse
+      chunks: ["started", "ready"]
+      delayBetweenChunksMs: 100
+  - path: /report
+    response:
+      type: stream
+      contentType: text/plain
+      chunks: ["Hello", " world"]
+      delayMs: 50
+      delayBetweenChunksMs: 100
+```
+
+Use `delayMs` before the response, `delayBetweenChunksMs` between chunks, and `headers` or `contentType`
+to set response headers. Mokksy loads these stubs before it opens the port. The JSON admin API uses `frames`
+for SSE and `steps` for scripted streams.
 
 ## Admin API
 

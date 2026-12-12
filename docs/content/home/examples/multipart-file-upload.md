@@ -40,8 +40,20 @@ try (var mokksy = MokksyServer.start()) {
         ],"respond":{"kind":"raw","body":"file-upload-ok"}}
     """);
 
-    // Point the client under test at mokksy.baseUrl().
-    // It should send a multipart form with the matching fields.
+    var boundary = "mokksy-upload";
+    var form = String.join("\r\n",
+        "--" + boundary,
+        "Content-Disposition: form-data; name=\"description\"", "", "Mokksy upload",
+        "--" + boundary,
+        "Content-Disposition: form-data; name=\"avatar\"; filename=\"photo.bin\"",
+        "Content-Type: application/octet-stream", "", "expected",
+        "--" + boundary + "--", "");
+    var request = HttpRequest.newBuilder(URI.create(mokksy.baseUrl() + "/upload"))
+        .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+        .POST(HttpRequest.BodyPublishers.ofString(form))
+        .build();
+    var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    System.out.println(response.body()); // file-upload-ok
 }
 ```
 
@@ -54,7 +66,20 @@ MokksyServer.start().use { mokksy ->
         ],"respond":{"kind":"raw","body":"file-upload-ok"}}
     """.trimIndent())
 
-    // Point the client under test at mokksy.baseUrl().
-    // It should send a multipart form with the matching fields.
+    val boundary = "mokksy-upload"
+    val form = listOf(
+        "--$boundary",
+        """Content-Disposition: form-data; name="description"""", "", "Mokksy upload",
+        "--$boundary",
+        """Content-Disposition: form-data; name="avatar"; filename="photo.bin"""",
+        "Content-Type: application/octet-stream", "", "expected",
+        "--$boundary--", "",
+    ).joinToString("\r\n")
+    val request = HttpRequest.newBuilder(URI.create(mokksy.baseUrl() + "/upload"))
+        .header("Content-Type", "multipart/form-data; boundary=$boundary")
+        .POST(HttpRequest.BodyPublishers.ofString(form))
+        .build()
+    val response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
+    println(response.body()) // file-upload-ok
 }
 ```

@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "File-based configuration"
 weight: 80
 toc: true
@@ -7,6 +8,9 @@ summary: |-
 ---
 
 File-based configuration lets you define stubs in a YAML file and load them at startup — without writing any Kotlin code.
+
+The standalone Rust server reads the same format: `mokksy --config stubs.yaml`, see
+[Server](../../mokksy/server/#config-file).
 
 ## Minimal example
 
@@ -23,16 +27,16 @@ stubs:
 Load the file and start the server:
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-val mokksy = Mokksy().start()
-mokksy.loadStubsFromFile("/path/to/stubs.yaml")
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 Mokksy mokksy = Mokksy.create().start();
 mokksy.loadStubsFromFile("/path/to/stubs.yaml");
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+val mokksy = Mokksy().start()
+mokksy.loadStubsFromFile("/path/to/stubs.yaml")
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -134,18 +138,18 @@ stubs:
 ### Explicit path
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-val mokksy = Mokksy().start()
-mokksy.loadStubsFromFile("/app/stubs.yaml")  // absolute path
-mokksy.loadStubsFromFile("stubs.yaml")       // relative to working directory
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 Mokksy mokksy = Mokksy.create().start();
 mokksy.loadStubsFromFile("/app/stubs.yaml");  // absolute path
 mokksy.loadStubsFromFile("stubs.yaml");       // relative to working directory
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+val mokksy = Mokksy().start()
+mokksy.loadStubsFromFile("/app/stubs.yaml")  // absolute path
+mokksy.loadStubsFromFile("stubs.yaml")       // relative to working directory
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -156,18 +160,18 @@ mokksy.loadStubsFromFile("stubs.yaml");       // relative to working directory
 When either is set, `start()` loads the stubs automatically — you do not need to call `loadStubsFromEnv()` explicitly in that case.
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-// explicit load — useful when MOKKSY_CONFIG is not in the environment
-val mokksy = Mokksy().start()
-mokksy.loadStubsFromEnv()
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 // explicit load — useful when MOKKSY_CONFIG is not in the environment
 Mokksy mokksy = Mokksy.create().start();
 mokksy.loadStubsFromEnv();
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+// explicit load — useful when MOKKSY_CONFIG is not in the environment
+val mokksy = Mokksy().start()
+mokksy.loadStubsFromEnv()
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -196,17 +200,6 @@ Mokksy validates the config at load time and reports clear errors when something
 File-based configuration and the code API can be used together — they register stubs on the same server:
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-val mokksy = Mokksy().start()
-
-// load shared stubs from file
-mokksy.loadStubsFromFile("shared-stubs.yaml")
-
-// add test-specific stubs via DSL
-mokksy.get { path("/health") } respondsWithStatus HttpStatusCode.OK
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 Mokksy mokksy = Mokksy.create().start();
@@ -216,6 +209,17 @@ mokksy.loadStubsFromFile("shared-stubs.yaml");
 
 // add test-specific stubs via Java API
 mokksy.get("/health").respondsWith(builder -> builder.body("OK"));
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+val mokksy = Mokksy().start()
+
+// load shared stubs from file
+mokksy.loadStubsFromFile("shared-stubs.yaml")
+
+// add test-specific stubs via DSL
+mokksy.get { path("/health") } respondsWithStatus HttpStatusCode.OK
 ```
 {{< /tab >}}
 {{< /code-tabs >}}

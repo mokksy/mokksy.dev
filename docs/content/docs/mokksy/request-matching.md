@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Request matching"
 weight: 30
 toc: true
@@ -70,32 +71,6 @@ class MatchingTest {
 -->
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-// Generic: matches any POST to /users
-mokksy.post {
-  path("/users")
-} respondsWith {
-  body = "any user"
-}
-
-// Specific: matches only requests whose body contains "admin" — two conditions
-mokksy.post {
-  path("/users")
-  bodyContains("admin")
-} respondsWith {
-  body = "admin user"
-}
-
-// Admin request → specific stub wins (score 2 beats score 1)
-val adminResult = client.post("/users") { setBody("admin") }
-adminResult.bodyAsText() shouldBe "admin user"
-
-// Other request → only the generic stub matches
-val genericResult = client.post("/users") { setBody("regular") }
-genericResult.bodyAsText() shouldBe "any user"
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 // Generic: matches any POST to /users
@@ -127,6 +102,32 @@ var genericResult = httpClient.send(
 assertThat(genericResult.body()).isEqualTo("any user");
 ```
 {{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+// Generic: matches any POST to /users
+mokksy.post {
+  path("/users")
+} respondsWith {
+  body = "any user"
+}
+
+// Specific: matches only requests whose body contains "admin" — two conditions
+mokksy.post {
+  path("/users")
+  bodyContains("admin")
+} respondsWith {
+  body = "admin user"
+}
+
+// Admin request → specific stub wins (score 2 beats score 1)
+val adminResult = client.post("/users") { setBody("admin") }
+adminResult.bodyAsText() shouldBe "admin user"
+
+// Other request → only the generic stub matches
+val genericResult = client.post("/users") { setBody("regular") }
+genericResult.bodyAsText() shouldBe "any user"
+```
+{{< /tab >}}
 {{< /code-tabs >}}
 
 <!--- INCLUDE
@@ -143,33 +144,6 @@ If multiple stubs match with the same specificity score, the one with the higher
 -->
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-// Catch-all stub with low priority (negative value)
-mokksy.get {
-  path = contain("/things")
-  priority = -1
-} respondsWith {
-  body = "Generic Thing"
-}
-
-// Specific stub with high priority (positive value)
-mokksy.get {
-  path = beEqual("/things/special")
-  priority = 1
-} respondsWith {
-  body = "Special Thing"
-}
-
-// when
-val generic = client.get("/things/123")
-val special = client.get("/things/special")
-
-// then
-generic.bodyAsText() shouldBe "Generic Thing"
-special.bodyAsText() shouldBe "Special Thing"
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 // Catch-all stub: matches any POST, returns 400
@@ -211,6 +185,33 @@ var fallback = httpClient.send(
     HttpResponse.BodyHandlers.ofString()
 );
 assertThat(fallback.statusCode()).isEqualTo(400);
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+// Catch-all stub with low priority (negative value)
+mokksy.get {
+  path = contain("/things")
+  priority = -1
+} respondsWith {
+  body = "Generic Thing"
+}
+
+// Specific stub with high priority (positive value)
+mokksy.get {
+  path = beEqual("/things/special")
+  priority = 1
+} respondsWith {
+  body = "Special Thing"
+}
+
+// when
+val generic = client.get("/things/123")
+val special = client.get("/things/special")
+
+// then
+generic.bodyAsText() shouldBe "Generic Thing"
+special.bodyAsText() shouldBe "Special Thing"
 ```
 {{< /tab >}}
 {{< /code-tabs >}}

@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     base
     kotlin("jvm")
+    kotlin("plugin.serialization")
 //    `dokka-convention`
     alias(libs.plugins.knit)
 }
@@ -38,12 +39,6 @@ dependencies {
 //    dokka(project(":ai-mocks-ollama"))
 //    dokka(project(":ai-mocks-openai"))
 
-    testImplementation(libs.ai.mocks.a2a.client)
-    testImplementation(libs.ai.mocks.anthropic)
-    testImplementation(libs.ai.mocks.gemini)
-    testImplementation(libs.ai.mocks.ollama)
-    testImplementation(libs.ai.mocks.openai)
-    testImplementation(libs.ai.mocks.a2a)
     testImplementation(libs.mokksy)
 
     testImplementation(platform(libs.ktor.bom))
@@ -58,6 +53,9 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.core.jvm)
 
     testImplementation(kotlin("test"))
+    // JUnit 6 is needed to discover the `suspend fun` tests in the examples
+    testImplementation(platform("org.junit:junit-bom:${libs.versions.junit.get()}"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.assertj.core)

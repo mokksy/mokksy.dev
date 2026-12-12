@@ -1,8 +1,7 @@
 description: >-
-  Mokksy and AI-Mocks - mock HTTP APIs with real-world behavior for Java and Kotlin integration tests
+  Mokksy is a fast Rust mock server for HTTP, SSE, AI, and MCP integration tests in any language.
 github: https://github.com/mokksy/mokksy
-api_docs_mokksy: https://mokksy.github.io/mokksy/
-api_docs_ai_mocks: https://mokksy.github.io/ai-mocks/
+api_docs_mokksy: /docs/mokksy/server/#admin-api
 
 funding:
   buy_me_a_coffee: https://buymeacoffee.com/mailsk
@@ -32,13 +31,13 @@ author:
 
 features:
   - icon: ⚡️
-    title: True SSE and Streaming
+    title: True SSE & Streaming
     description: >-
       Native Server-Sent Events and chunked response streams with controllable timing between chunks.
   - icon: 🎯
     title: Request Matching
     description: >-
-      Match paths, headers, request bodies, multipart uploads, and typed payloads with a fluent Java API and Kotlin DSL.
+      Match paths, headers, query parameters, JSON bodies, and multipart form fields.
   - icon: 💥
     title: Failure Simulation
     description: >-
@@ -50,8 +49,8 @@ features:
   - icon: 🔌
     title: Framework Friendly
     description: >-
-      Use Mokksy with Spring Boot, Quarkus, Ktor, JVM SDK clients, and any HTTP client that accepts a base URL.
-  - icon: 🧪
-    title: AI-Mocks Layer
+      Point any HTTP client or provider SDK at Mokksy. Control stubs from TypeScript, Java, Kotlin, Rust, or directly over HTTP.
+  - icon: 🛡️
+    title: No API Keys / No Rate Limits
     description: >-
-      Add provider-specific OpenAI, Anthropic, Gemini, Ollama, and A2A mocks when the dependency is an AI API.
+      Test against mocked external services without credentials, quotas, or provider outages. Works offline and in air-gapped CI.

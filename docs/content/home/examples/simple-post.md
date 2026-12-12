@@ -5,63 +5,60 @@ build:
   render: never
 ---
 
-<!--- CLEAR -->
-<!--- INCLUDE
-import dev.mokksy.mokksy.Mokksy
-import dev.mokksy.mokksy.start
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.java.Java
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.runBlocking
+```typescript
+import { MokksyClient, MokksyServer } from "@mokksy/mokksy";
 
-val client = HttpClient(Java)
-fun main() = runBlocking {
--->
-```kotlin
-// Create mock server
-val mokksy = Mokksy().start()
+using server = await MokksyServer.start();
+const mokksy = new MokksyClient(server.baseUrl);
 
-// Stub a POST endpoint
-mokksy.post {
-    path("/items")
-    bodyContains("widget")
-} respondsWith {
-    body = """{"id":"42"}"""
-    httpStatus = HttpStatusCode.Created
-}
+await mokksy.register({
+  method: "POST",
+  path: "/items",
+  bodyContains: ["widget"],
+  respond: {
+    kind: "raw", status: 201, body: { id: "42" },
+    headers: { Location: "/items/42" },
+  },
+});
 
-// Call the server
-val response = client.post(mokksy.baseUrl() + "/items") {
-    setBody("""{"name":"widget"}""")
-}
-println(response.bodyAsText()) // {"id":"42"}
+const response = await fetch(`${mokksy.baseUrl}/items`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ name: "widget" }),
+});
+console.log(await response.json()); // { id: "42" }
 ```
-<!--- SUFFIX
-}
--->
-<!--- KNIT example-home-post-01.kt -->
 
 ```java
-// Create mock server
-var mokksy = Mokksy.create();
-mokksy.start();
+try (var mokksy = MokksyServer.start()) {
+    mokksy.register("""
+        {"method":"POST","path":"/items","bodyContains":["widget"],"respond":{
+            "kind":"raw","status":201,"body":{"id":"42"},"headers":{"Location":"/items/42"}
+        }}
+    """);
 
-// Stub a POST endpoint
-mokksy.post(spec -> spec.path("/items"))
-    .respondsWith(builder -> builder
-        .body("{\"id\":\"42\"}")
-        .status(201)
-        .header("Location", "/items/42"));
+    var request = HttpRequest.newBuilder(URI.create(mokksy.baseUrl() + "/items"))
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"widget\"}"))
+        .build();
+    var reply = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    System.out.println(reply.body()); // {"id":"42"}
+}
+```
 
-// Call the server - response streams as text/event-stream
-var response = httpClient.send(
-    HttpRequest.newBuilder()
-        .uri(URI.create(mokksy.baseUrl() + "/items"))
-        .POST(BodyPublishers.ofString("{\"name\":\"widget\"}"))
-        .build(),
-    BodyHandlers.ofString());
-System.out.println(response.body()); // {"id":"42"}
+```kotlin
+MokksyServer.start().use { mokksy ->
+    mokksy.register("""
+        {"method":"POST","path":"/items","bodyContains":["widget"],"respond":{
+            "kind":"raw","status":201,"body":{"id":"42"},"headers":{"Location":"/items/42"}
+        }}
+    """.trimIndent())
+
+    val request = HttpRequest.newBuilder(URI.create(mokksy.baseUrl() + "/items"))
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString("""{"name":"widget"}"""))
+        .build()
+    val reply = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
+    println(reply.body()) // {"id":"42"}
+}
 ```

@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Multipart and file uploads"
 weight: 45
 toc: true
@@ -57,6 +58,32 @@ class MultipartDocsTest {
 -->
 
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+var uploadFile = Files.createTempFile("avatar", ".bin");
+Files.writeString(uploadFile, "expected");
+
+mokksy.post(spec -> spec
+    .path("/upload")
+    .body(body -> body.form(form -> form
+        .field("description", "Mokksy upload")
+        .file("avatar", file -> file
+            .filename("photo.bin")
+            .contentType("application/octet-stream")
+            .bytesMatches(bytes -> {
+                try {
+                    org.assertj.core.api.Assertions.assertThat(bytes)
+                        .containsExactly(Files.readAllBytes(uploadFile));
+                    return true;
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            })
+        )
+    ))
+).respondsWith(rb -> rb.body("file-upload-ok"));
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 mokksy.post {
@@ -100,32 +127,6 @@ response.status shouldBe HttpStatusCode.OK
 response.bodyAsText() shouldBe "file-upload-ok"
 ```
 {{< /tab >}}
-{{< tab lang="java" >}}
-```java
-var uploadFile = Files.createTempFile("avatar", ".bin");
-Files.writeString(uploadFile, "expected");
-
-mokksy.post(spec -> spec
-    .path("/upload")
-    .body(body -> body.form(form -> form
-        .field("description", "Mokksy upload")
-        .file("avatar", file -> file
-            .filename("photo.bin")
-            .contentType("application/octet-stream")
-            .bytesMatches(bytes -> {
-                try {
-                    org.assertj.core.api.Assertions.assertThat(bytes)
-                        .containsExactly(Files.readAllBytes(uploadFile));
-                    return true;
-                } catch (IOException e) {
-                    throw new UncheckedIOException(e);
-                }
-            })
-        )
-    ))
-).respondsWith(rb -> rb.body("file-upload-ok"));
-```
-{{< /tab >}}
 {{< /code-tabs >}}
 
 For file parts, Mokksy supports `filename(...)`, `contentType(...)`, `text(...)`, and `bytes(...)`. Each matcher adds specificity, so a stub that checks field values and file content automatically outranks a looser fallback stub.
@@ -144,6 +145,16 @@ Use `FormEncoding.MULTIPART` or `FormEncoding.URL_ENCODED` when a stub must reje
 -->
 
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+mokksy.post(spec -> spec
+    .path("/multipart-only")
+    .body(body -> body.form(FormEncoding.MULTIPART, form -> form
+        .field("key", "value")
+    ))
+).respondsWith(rb -> rb.body("multipart-only-ok"));
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 mokksy.post {
@@ -175,16 +186,6 @@ multipartResult.status shouldBe HttpStatusCode.OK
 urlEncodedResult.status shouldBe HttpStatusCode.NotFound
 ```
 {{< /tab >}}
-{{< tab lang="java" >}}
-```java
-mokksy.post(spec -> spec
-    .path("/multipart-only")
-    .body(body -> body.form(FormEncoding.MULTIPART, form -> form
-        .field("key", "value")
-    ))
-).respondsWith(rb -> rb.body("multipart-only-ok"));
-```
-{{< /tab >}}
 {{< /code-tabs >}}
 
 <!--- INCLUDE
@@ -201,6 +202,24 @@ Not every multipart request is `multipart/form-data`. Use `body { multipart(...)
 -->
 
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+mokksy.post(spec -> spec
+    .path("/multipart-mixed")
+    .body(body -> body.multipart("multipart/mixed", multipart -> multipart
+        .boundary("WebAppBoundary")
+        .part("metadata", part -> part
+            .contentType("application/json")
+            .textMatches(text -> text != null && text.contains("Ktor logo"))
+        )
+        .part("image", part -> part
+            .contentType("image/png")
+            .bytesMatches(bytes -> bytes != null && bytes.length > 0)
+        )
+    ))
+).respondsWith(rb -> rb.body("multipart-mixed-ok"));
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 mokksy.post {
@@ -255,24 +274,6 @@ val response = client.post("/multipart-mixed") {
 
 response.status shouldBe HttpStatusCode.OK
 response.bodyAsText() shouldBe "multipart-mixed-ok"
-```
-{{< /tab >}}
-{{< tab lang="java" >}}
-```java
-mokksy.post(spec -> spec
-    .path("/multipart-mixed")
-    .body(body -> body.multipart("multipart/mixed", multipart -> multipart
-        .boundary("WebAppBoundary")
-        .part("metadata", part -> part
-            .contentType("application/json")
-            .textMatches(text -> text != null && text.contains("Ktor logo"))
-        )
-        .part("image", part -> part
-            .contentType("image/png")
-            .bytesMatches(bytes -> bytes != null && bytes.length > 0)
-        )
-    ))
-).respondsWith(rb -> rb.body("multipart-mixed-ok"));
 ```
 {{< /tab >}}
 {{< /code-tabs >}}

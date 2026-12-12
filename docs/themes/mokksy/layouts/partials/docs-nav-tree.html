@@ -73,10 +73,7 @@
   <nav>
     <ul class="sidebar-nav">
       {{ with .Site.Params.api_docs_mokksy }}
-      <li><a href="{{ . }}" target="_blank" rel="noopener">Mokksy API ↗</a></li>
-      {{ end }}
-      {{ with .Site.Params.api_docs_ai_mocks }}
-      <li><a href="{{ . }}" target="_blank" rel="noopener">AI-Mocks API ↗</a></li>
+      <li><a href="{{ . }}">Server API</a></li>
       {{ end }}
       {{ with .Site.Params.github }}
       <li><a href="{{ . }}" target="_blank" rel="noopener">GitHub ↗</a></li>

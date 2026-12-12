@@ -1,85 +1,80 @@
 ---
-title: "AI-Mocks: OpenAI Chat Completion"
-weight: 30
+title: "Mokksy: OpenAI Chat Completion"
+weight: 25
 build:
   render: never
 ---
 
-<!--- CLEAR -->
-<!--- INCLUDE
-import com.openai.client.okhttp.OpenAIOkHttpClient
-import com.openai.models.ChatModel
-import com.openai.models.chat.completions.ChatCompletionCreateParams
-import com.openai.models.chat.completions.ChatCompletionMessageParam
-import com.openai.models.chat.completions.ChatCompletionUserMessageParam
-import dev.mokksy.aimocks.openai.MockOpenai
+```typescript
+import { MokksyClient, MokksyServer } from "@mokksy/mokksy";
+import OpenAI from "openai";
 
-fun main() {
--->
-```kotlin
-// Create a mock OpenAI server
-val openai = MockOpenai()
+using server = await MokksyServer.start();
+const mokksy = new MokksyClient(server.baseUrl);
+
+await mokksy.openaiChat()
+  .model("gpt-4o-mini")
+  .userMessageContains("say 'Hello!'")
+  .replyText("Hello!");
+
+const client = new OpenAI({
+  apiKey: "test-key",
+  baseURL: `${mokksy.baseUrl}/v1`,
+});
+const result = await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [{ role: "user", content: "Just say 'Hello!'" }],
+});
+console.log(result.choices[0].message.content); // Hello!
+```
+
+```java
+// Start one mock server for the suite. Call mokksy.close() after all tests.
+var mokksy = MokksyServer.start();
 
 // Stub a chat completion
-openai.completion {
-    model = "gpt-4o-mini"
-    userMessageContains("say 'Hello!'")
-} responds {
-    assistantContent = "Hello!"
-    finishReason = "stop"
+mokksy.openai().chat()
+    .model("gpt-4o-mini")
+    .userMessageContains("say 'Hello!'")
+    .replyText("Hello!");
+
+// Use the official OpenAI SDK
+var client = OpenAIOkHttpClient.builder()
+    .apiKey("test-key")
+    .baseUrl(mokksy.baseUrl() + "/v1")
+    .build();
+
+var result = client.chat().completions().create(
+    ChatCompletionCreateParams.builder()
+        .model("gpt-4o-mini")
+        .addUserMessage("Just say 'Hello!'")
+        .build());
+
+System.out.println(result.choices().get(0).message().content().get()); // Hello!
+```
+
+```kotlin
+// Start one mock server for the suite. Call mokksy.close() after all tests.
+val mokksy = MokksyServer.start()
+
+// Stub a chat completion
+mokksy.openai().chat()
+    .model("gpt-4o-mini")
+    .userMessageContains("say 'Hello!'") responds {
+    text = "Hello!"
 }
 
 // Use the official OpenAI SDK
 val client = OpenAIOkHttpClient.builder()
     .apiKey("test-key")
-    .baseUrl(openai.baseUrl())
+    .baseUrl("${mokksy.baseUrl()}/v1")
     .build()
 
 val result = client.chat().completions().create(
     ChatCompletionCreateParams.builder()
-        .model(ChatModel.GPT_4O_MINI)
-        .messages(listOf(
-            ChatCompletionMessageParam.ofUser(
-                ChatCompletionUserMessageParam.builder()
-                    .content("Just say 'Hello!'")
-                    .build())))
+        .model("gpt-4o-mini")
+        .addUserMessage("Just say 'Hello!'")
         .build())
 
-println(result.choices().first().message().content()) // Hello!
-```
-<!--- SUFFIX
-}
--->
-<!--- KNIT example-home-chat-completion-01.kt -->
-
-```java
-// Create a mock OpenAI server
-var mockOpenai = new MockOpenai();
-
-// Stub a chat completion
-mockOpenai.completion(req -> {
-    req.model("gpt-4o-mini");
-    req.requestBodyContains("say 'Hello!'");
-}).responds(response -> {
-    response.assistantContent("Hello!");
-    response.finishReason("stop");
-});
-
-// Use the official OpenAI SDK
-var client = OpenAIOkHttpClient.builder()
-    .apiKey("test-key")
-    .baseUrl(mockOpenai.baseUrl())
-    .build();
-
-var result = client.chat().completions().create(
-    ChatCompletionCreateParams.builder()
-        .model(ChatModel.GPT_4O_MINI)
-        .messages(List.of(
-            ChatCompletionMessageParam.ofUser(
-                ChatCompletionUserMessageParam.builder()
-                    .content("Just say 'Hello!'")
-                    .build())))
-        .build());
-
-System.out.println(result.choices().get(0).message().content()); // Hello!
+println(result.choices().first().message().content().get()) // Hello!
 ```

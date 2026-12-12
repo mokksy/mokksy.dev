@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.className = 'tab-btn' + (i === defaultIdx ? ' active' : '');
         btn.type = 'button';
         btn.dataset.lang = lang;
-        btn.textContent = lang.charAt(0).toUpperCase() + lang.slice(1);
+        btn.textContent = lang === 'typescript' ? 'TypeScript' : lang.charAt(0).toUpperCase() + lang.slice(1);
         btn.setAttribute('role', 'tab');
         btn.setAttribute('aria-controls', panelId);
         btn.setAttribute('aria-selected', i === defaultIdx ? 'true' : 'false');
@@ -367,3 +367,225 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
 });
+/* ─── Documentation Search ───────────────────────────────────────────────────── */
+(function () {
+  const modal = document.getElementById('search-modal');
+  if (!modal) return;
+
+  const input = document.getElementById('search-input');
+  const resultsEl = document.getElementById('search-results');
+  const statusEl = document.getElementById('search-status');
+  const panel = modal.querySelector('.search-panel');
+  if (!input || !resultsEl || !panel) return;
+  let indexPromise = null;
+  let activeIndex = -1;
+  let currentResults = [];
+  let lastFocused = null;
+
+  function getIndex() {
+    if (!indexPromise) {
+      indexPromise = fetch('/search-index.json')
+        .then(function (r) { return r.json(); })
+        .catch(function () { indexPromise = null; return []; });
+    }
+    return indexPromise;
+  }
+
+  function norm(s) {
+    return (s || '').toLowerCase();
+  }
+
+  function snippet(text, terms) {
+    const lower = norm(text);
+    let pos = -1;
+    for (let i = 0; i < terms.length; i++) {
+      pos = lower.indexOf(terms[i]);
+      if (pos !== -1) break;
+    }
+    if (pos === -1) pos = 0;
+    const start = Math.max(0, pos - 60);
+    let frag = text.slice(start, start + 160).trim();
+    if (start > 0) frag = '…' + frag;
+    if (start + 160 < text.length) frag += '…';
+    return frag;
+  }
+
+  function highlight(text, terms) {
+    let html = '';
+    const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (!terms.length) return escaped;
+    const pattern = terms.map(function (t) {
+      return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('|');
+    try {
+      return escaped.replace(new RegExp('(' + pattern + ')', 'gi'), '<mark>$1</mark>');
+    } catch (e) {
+      return escaped;
+    }
+  }
+
+  function search(docs, query) {
+    const terms = norm(query).split(/\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    const out = [];
+    for (const doc of docs) {
+      const title = norm(doc.t);
+      const section = norm(doc.s);
+      const body = norm(doc.c);
+      let score = 0;
+      let ok = true;
+      for (const term of terms) {
+        if (title.startsWith(term)) score += 120;
+        else if (title.includes(term)) score += 70;
+        else if (section.includes(term)) score += 25;
+        if (body.includes(term)) score += Math.min(30, 6 * countOccurrences(body, term));
+        else if (!title.includes(term) && !section.includes(term)) { ok = false; break; }
+      }
+      if (ok && score > 0) out.push({doc: doc, score: score, terms: terms});
+    }
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, 9);
+  }
+
+  function countOccurrences(haystack, needle) {
+    let count = 0;
+    let pos = haystack.indexOf(needle);
+    while (pos !== -1 && count < 5) {
+      count++;
+      pos = haystack.indexOf(needle, pos + needle.length);
+    }
+    return count;
+  }
+
+  function render(results, query) {
+    currentResults = results;
+    activeIndex = results.length ? 0 : -1;
+    resultsEl.innerHTML = '';
+    input.removeAttribute('aria-activedescendant');
+    if (statusEl) {
+      statusEl.textContent = !query ? '' : results.length
+        ? results.length + (results.length === 1 ? ' result' : ' results')
+        : 'No results';
+    }
+    if (!results.length) {
+      resultsEl.innerHTML = '<li class="search-empty" role="presentation">' +
+        (query ? 'No results for “' + escapeHtml(query) + '”' : 'Type to search the docs…') +
+        '</li>';
+      return;
+    }
+    results.forEach(function (r, i) {
+      const li = document.createElement('li');
+      li.className = 'search-result';
+      li.id = 'search-result-' + i;
+      li.setAttribute('role', 'option');
+      li.innerHTML =
+        '<a href="' + escapeHtml(r.doc.u) + '">' +
+        '<span class="search-result-title">' + highlight(r.doc.t, r.terms) + '</span>' +
+        '<span class="search-result-snippet">' +
+        highlight(snippet(r.doc.c, r.terms), r.terms) + '</span>' +
+        '</a>';
+      li.addEventListener('mousemove', function () { setActive(i); });
+      li.querySelector('a').addEventListener('click', close);
+      resultsEl.appendChild(li);
+    });
+    setActive(activeIndex);
+  }
+
+  // Focus stays in the input; the active option is exposed via aria-activedescendant.
+  function setActive(i) {
+    activeIndex = i;
+    resultsEl.querySelectorAll('.search-result').forEach(function (el, j) {
+      el.classList.toggle('active', j === i);
+      el.setAttribute('aria-selected', j === i ? 'true' : 'false');
+      if (j === i) {
+        input.setAttribute('aria-activedescendant', el.id);
+        el.scrollIntoView({block: 'nearest'});
+      }
+    });
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function open() {
+    lastFocused = document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('search-open');
+    input.value = '';
+    render([], '');
+    input.focus();
+    getIndex().then(function (docs) {
+      if (!modal.hidden && !input.value) render([], '');
+    });
+  }
+
+  function close() {
+    modal.hidden = true;
+    document.body.classList.remove('search-open');
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }
+
+  document.querySelectorAll('[data-search-open]').forEach(function (btn) {
+    btn.addEventListener('click', open);
+  });
+  modal.querySelectorAll('[data-search-close]').forEach(function (el) {
+    el.addEventListener('click', close);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      modal.hidden ? open() : close();
+      return;
+    }
+    if (e.key === '/' && !typing && modal.hidden) {
+      e.preventDefault();
+      open();
+      return;
+    }
+    if (modal.hidden) return;
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (currentResults.length) setActive(Math.min(activeIndex + 1, currentResults.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (currentResults.length) setActive(Math.max(activeIndex - 1, 0));
+    } else if (e.key === 'Enter') {
+      if (currentResults[activeIndex]) {
+        window.location.href = currentResults[activeIndex].doc.u;
+      }
+    }
+  });
+
+  let debounceTimer = null;
+  input.addEventListener('input', function () {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(function () {
+      const q = input.value.trim();
+      if (!q) { render([], ''); return; }
+      getIndex().then(function (docs) {
+        if (!modal.hidden) render(search(docs, q), q);
+      });
+    }, 90);
+  });
+
+  // Show the right shortcut hint per platform
+  if (!/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
+    document.querySelectorAll('.search-kbd').forEach(function (k) {
+      k.textContent = 'Ctrl K';
+    });
+  }
+
+  // Click outside the panel closes it (overlay handles this too)
+  panel.addEventListener('click', function (e) {
+    e.stopPropagation();
+  });
+})();

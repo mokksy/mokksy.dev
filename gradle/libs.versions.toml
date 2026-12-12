@@ -25,7 +25,6 @@ langchain4j = "1.17.1"
 lincheck = "3.6"
 mockk = "1.14.11"
 mokksy = "0.11.0"
-ai-mocks = "0.9.0"
 netty = "4.2.15.Final"
 openai = "4.39.1"
 openrewrite = "7.34.0"
@@ -41,12 +40,6 @@ dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", vers
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 
 mokksy = { module = "dev.mokksy:mokksy", version.ref = "mokksy" }
-ai-mocks-a2a-client = { module = "dev.mokksy.aimocks:a2a-client", version.ref = "ai-mocks" }
-ai-mocks-a2a = { module = "dev.mokksy.aimocks:ai-mocks-a2a", version.ref = "ai-mocks" }
-ai-mocks-anthropic = { module = "dev.mokksy.aimocks:ai-mocks-anthropic", version.ref = "ai-mocks" }
-ai-mocks-gemini = { module = "dev.mokksy.aimocks:ai-mocks-gemini", version.ref = "ai-mocks" }
-ai-mocks-ollama = { module = "dev.mokksy.aimocks:ai-mocks-ollama", version.ref = "ai-mocks" }
-ai-mocks-openai = { module = "dev.mokksy.aimocks:ai-mocks-openai", version.ref = "ai-mocks" }
 anthropic-java = { group = "com.anthropic", name = "anthropic-java", version.ref = "anthropic-java" }
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }

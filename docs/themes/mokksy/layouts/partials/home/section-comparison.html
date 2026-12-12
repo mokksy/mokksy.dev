@@ -1,0 +1,51 @@
+{{ $cmp := hugo.Data.home.comparison }}
+<section class="section" aria-label="{{ $cmp.aria_label }}">
+  <div class="section-inner reveal">
+    <p class="section-label">{{ $cmp.label }}</p>
+    <h2 class="section-title">{{ $cmp.title }}</h2>
+    <p class="section-sub">{{ $cmp.sub | replaceRE `\n+` " " | strings.TrimSpace }}</p>
+
+    {{ if $cmp.table }}
+    <div class="comparison-table-wrap reveal">
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            {{ range $cmp.table.headers }}
+            <th>{{ . }}</th>
+            {{ end }}
+          </tr>
+        </thead>
+        <tbody>
+          {{ range $cmp.table.rows }}
+          <tr>
+            {{ range . }}
+            <td>{{ . }}</td>
+            {{ end }}
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    {{ end }}
+
+    <div class="comparison-when">
+      <div class="when-card reveal">
+        <h3>Choose Mokksy when</h3>
+        <ul>
+          {{ range $cmp.when_mokksy }}
+          <li>{{ . }}</li>
+          {{ end }}
+        </ul>
+        <a href="/docs/compare/wiremock/" class="when-link">Full comparison →</a>
+      </div>
+      <div class="when-card reveal">
+        <h3>WireMock may be enough when</h3>
+        <ul>
+          {{ range $cmp.when_wiremock }}
+          <li>{{ . }}</li>
+          {{ end }}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>

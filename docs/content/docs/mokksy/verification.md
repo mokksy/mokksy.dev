@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Verification and request journal"
 weight: 40
 toc: true
@@ -6,6 +7,8 @@ summary: |-
   Verify your tests with Mokksy. Catch unmatched requests and unused stubs with the request journal.
 ---
 Mokksy provides two complementary verification methods that check opposite sides of the stub/request contract.
+
+The [standalone server clients](../clients/) support these checks too. When sharing the Rust server, run verification on each test’s scope.
 
 ## Verify all stubs were triggered
 
@@ -23,16 +26,21 @@ val mokksy: MokksyServer = Mokksy(verbose = true).start()
 fun main() {
 -->
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-// Fails if any stub has never been matched
-mokksy.verifyNoUnmatchedStubs()
+{{< tab lang="typescript" >}}
+```typescript
+await mokksy.verifyNoUnmatchedStubs();
 ```
 {{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 // Fails if any stub has never been matched
 mokksy.verifyNoUnmatchedStubs();
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+// Fails if any stub has never been matched
+mokksy.verifyNoUnmatchedStubs()
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -47,16 +55,21 @@ mokksy.verifyNoUnmatchedStubs();
 These requests are recorded in the `RequestJournal` and reported together.
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-// Fails if any request arrived with no matching stub
-mokksy.verifyNoUnexpectedRequests()
+{{< tab lang="typescript" >}}
+```typescript
+await mokksy.verifyNoUnexpectedRequests();
 ```
 {{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 // Fails if any request arrived with no matching stub
 mokksy.verifyNoUnexpectedRequests();
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+// Fails if any request arrived with no matching stub
+mokksy.verifyNoUnexpectedRequests()
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -97,6 +110,46 @@ import org.junit.jupiter.api.TestInstance
 -->
 
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class MyTest {
+
+    private final Mokksy mokksy = Mokksy.create().start();
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+
+    @Test
+    void testSomething() throws Exception {
+        mokksy.get(spec -> spec.path("/hi"))
+            .respondsWith(response -> response
+                .delayMillis(100)
+                .body("Hello"));
+
+        var response = httpClient.send(
+            HttpRequest.newBuilder()
+                .uri(URI.create(mokksy.baseUrl() + "/hi"))
+                .GET()
+                .build(),
+            HttpResponse.BodyHandlers.ofString()
+        );
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo("Hello");
+    }
+
+    @AfterEach
+    void afterEach() {
+        mokksy.verifyNoUnexpectedRequests();
+    }
+
+    @AfterAll
+    void afterAll() {
+        mokksy.verifyNoUnmatchedStubs();
+        mokksy.shutdown();
+    }
+}
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -147,46 +200,6 @@ class MyTest {
 }
 ```
 {{< /tab >}}
-{{< tab lang="java" >}}
-```java
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class MyTest {
-
-    private final Mokksy mokksy = Mokksy.create().start();
-    private final HttpClient httpClient = HttpClient.newHttpClient();
-
-    @Test
-    void testSomething() throws Exception {
-        mokksy.get(spec -> spec.path("/hi"))
-            .respondsWith(response -> response
-                .delayMillis(100)
-                .body("Hello"));
-
-        var response = httpClient.send(
-            HttpRequest.newBuilder()
-                .uri(URI.create(mokksy.baseUrl() + "/hi"))
-                .GET()
-                .build(),
-            HttpResponse.BodyHandlers.ofString()
-        );
-
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).isEqualTo("Hello");
-    }
-
-    @AfterEach
-    void afterEach() {
-        mokksy.verifyNoUnexpectedRequests();
-    }
-
-    @AfterAll
-    void afterAll() {
-        mokksy.verifyNoUnmatchedStubs();
-        mokksy.shutdown();
-    }
-}
-```
-{{< /tab >}}
 {{< /code-tabs >}}
 
 <!--- KNIT example-mokksy-verification-02.kt -->
@@ -208,6 +221,15 @@ val mokksy: MokksyServer = Mokksy(verbose = true).start()
 fun main() {
 -->
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+// List<RecordedRequest> - HTTP requests with no matching stub
+var unmatchedRequests = mokksy.findAllUnexpectedRequests();
+
+// List<StubHandle> - stubs that were never triggered
+var unmatchedStubs = mokksy.findAllUnmatchedStubs();
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 // List<RecordedRequest> — HTTP requests with no matching stub
@@ -218,15 +240,6 @@ val matchedRequests: List<RecordedRequest> = mokksy.findAllMatchedRequests()
 
 // List<StubHandle> — stubs that were never triggered
 val unmatchedStubs: List<StubHandle> = mokksy.findAllUnmatchedStubs()
-```
-{{< /tab >}}
-{{< tab lang="java" >}}
-```java
-// List<RecordedRequest> - HTTP requests with no matching stub
-var unmatchedRequests = mokksy.findAllUnexpectedRequests();
-
-// List<StubHandle> - stubs that were never triggered
-var unmatchedStubs = mokksy.findAllUnmatchedStubs();
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -288,19 +301,19 @@ class ResetTest {
     val mokksy: MokksyServer = Mokksy(verbose = true).start()
 -->
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-@AfterTest
-fun afterEach() {
-  mokksy.resetMatchState()
-}
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 @AfterEach
 void afterEach() {
     mokksy.resetMatchState();
+}
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+@AfterTest
+fun afterEach() {
+  mokksy.resetMatchState()
 }
 ```
 {{< /tab >}}

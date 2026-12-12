@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Stubbing responses"
 weight: 20
 toc: true
@@ -6,6 +7,8 @@ summary: |-
   Learn how to stub HTTP responses in Mokksy. Define custom body content, status codes, and headers with the Kotlin DSL or Java API.
 ---
 Mokksy supports all HTTP verbs. Here are some examples.
+
+For the TypeScript examples, start the Rust server and create a client using the [Quick Start](../quick-start/).
 
 ## GET request
 
@@ -73,6 +76,47 @@ class ReadmeTest {
 -->
 
 {{< code-tabs >}}
+{{< tab lang="typescript" >}}
+```typescript
+await mokksy.register({
+  method: "GET",
+  path: "/ping",
+  headers: { Foo: "bar" },
+  respond: { kind: "raw", body: { response: "Pong" } },
+});
+
+const response = await fetch(`${mokksy.baseUrl}/ping`, {
+  headers: { Foo: "bar" },
+});
+assert.equal(response.status, 200);
+assert.deepEqual(await response.json(), { response: "Pong" });
+```
+{{< /tab >}}
+{{< tab lang="java" >}}
+```java
+// given
+var expectedResponse = "{\"response\": \"Pong\"}";
+
+mokksy.get(spec -> {
+    spec.path("/ping");
+    spec.containsHeader("Foo", "bar");
+}).respondsWith(builder -> builder.body(expectedResponse));
+
+// when
+var response = httpClient.send(
+    HttpRequest.newBuilder()
+        .uri(URI.create(mokksy.baseUrl() + "/ping"))
+        .header("Foo", "bar")
+        .GET()
+        .build(),
+    HttpResponse.BodyHandlers.ofString()
+);
+
+// then
+assertThat(response.statusCode()).isEqualTo(200);
+assertThat(response.body()).isEqualTo(expectedResponse);
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 // given
@@ -101,43 +145,17 @@ result.status shouldBe HttpStatusCode.OK
 result.bodyAsText() shouldBe expectedResponse
 ```
 {{< /tab >}}
-{{< tab lang="java" >}}
-```java
-// given
-var expectedResponse = "{\"response\": \"Pong\"}";
-
-mokksy.get(spec -> {
-    spec.path("/ping");
-    spec.containsHeader("Foo", "bar");
-}).respondsWith(builder -> builder.body(expectedResponse));
-
-// when
-var response = httpClient.send(
-    HttpRequest.newBuilder()
-        .uri(URI.create(mokksy.baseUrl() + "/ping"))
-        .header("Foo", "bar")
-        .GET()
-        .build(),
-    HttpResponse.BodyHandlers.ofString()
-);
-
-// then
-assertThat(response.statusCode()).isEqualTo(200);
-assertThat(response.body()).isEqualTo(expectedResponse);
-```
-{{< /tab >}}
 {{< /code-tabs >}}
 
 When the request does not match - Mokksy server returns `404 (Not Found)`:
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-val notFoundResult = client.get("/ping") {
-  headers.append("Foo", "baz")
-}
-
-notFoundResult.status shouldBe HttpStatusCode.NotFound
+{{< tab lang="typescript" >}}
+```typescript
+const notFound = await fetch(`${mokksy.baseUrl}/ping`, {
+  headers: { Foo: "baz" },
+});
+assert.equal(notFound.status, 404);
 ```
 {{< /tab >}}
 {{< tab lang="java" >}}
@@ -155,6 +173,15 @@ var notFound = httpClient.send(
 assertThat(notFound.statusCode()).isEqualTo(404);
 ```
 {{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+val notFoundResult = client.get("/ping") {
+  headers.append("Foo", "baz")
+}
+
+notFoundResult.status shouldBe HttpStatusCode.NotFound
+```
+{{< /tab >}}
 {{< /code-tabs >}}
 
 <!--- INCLUDE
@@ -169,6 +196,59 @@ assertThat(notFound.statusCode()).isEqualTo(404);
 -->
 
 {{< code-tabs >}}
+{{< tab lang="typescript" >}}
+```typescript
+await mokksy.register({
+  method: "POST",
+  path: "/things",
+  match: [{ path: "/id", equals: "42" }],
+  respond: {
+    kind: "raw", status: 201, body: { id: "42", name: "thing-42" },
+    headers: { Location: "/things/42" },
+  },
+});
+
+const response = await fetch(`${mokksy.baseUrl}/things`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ id: "42" }),
+});
+assert.equal(response.status, 201);
+assert.equal(response.headers.get("location"), "/things/42");
+assert.deepEqual(await response.json(), { id: "42", name: "thing-42" });
+```
+{{< /tab >}}
+{{< tab lang="java" >}}
+```java
+// given
+var expectedBody = "{\"id\":\"42\",\"name\":\"thing-42\"}";
+
+mokksy.post(spec -> {
+    spec.path("/things");
+    spec.bodyContains("\"42\"");
+}).respondsWith(builder -> builder
+    .body(expectedBody)
+    .status(201)
+    .header("Location", "/things/42")
+    .header("Foo", "bar"));
+
+// when
+var response = httpClient.send(
+    HttpRequest.newBuilder()
+        .uri(URI.create(mokksy.baseUrl() + "/things"))
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString("{\"id\":\"42\"}"))
+        .build(),
+    HttpResponse.BodyHandlers.ofString()
+);
+
+// then
+assertThat(response.statusCode()).isEqualTo(201);
+assertThat(response.body()).isEqualTo(expectedBody);
+assertThat(response.headers().firstValue("Location")).hasValue("/things/42");
+assertThat(response.headers().firstValue("Foo")).hasValue("bar");
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 // given
@@ -218,37 +298,6 @@ result shouldNotBeNull {
 }
 ```
 {{< /tab >}}
-{{< tab lang="java" >}}
-```java
-// given
-var expectedBody = "{\"id\":\"42\",\"name\":\"thing-42\"}";
-
-mokksy.post(spec -> {
-    spec.path("/things");
-    spec.bodyContains("\"42\"");
-}).respondsWith(builder -> builder
-    .body(expectedBody)
-    .status(201)
-    .header("Location", "/things/42")
-    .header("Foo", "bar"));
-
-// when
-var response = httpClient.send(
-    HttpRequest.newBuilder()
-        .uri(URI.create(mokksy.baseUrl() + "/things"))
-        .header("Content-Type", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString("{\"id\":\"42\"}"))
-        .build(),
-    HttpResponse.BodyHandlers.ofString()
-);
-
-// then
-assertThat(response.statusCode()).isEqualTo(201);
-assertThat(response.body()).isEqualTo(expectedBody);
-assertThat(response.headers().firstValue("Location")).hasValue("/things/42");
-assertThat(response.headers().firstValue("Foo")).hasValue("bar");
-```
-{{< /tab >}}
 {{< /code-tabs >}}
 
 <!--- INCLUDE
@@ -261,6 +310,12 @@ When the request body type is known at compile time, use the **reified** overloa
 no explicit `::class` argument required:
 
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+record CreateItemRequest(String name, int quantity) {}
+record CreateItemResponse(String message) {}
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 @Serializable
@@ -270,12 +325,6 @@ data class CreateItemRequest(val name: String, val quantity: Int)
 @Serializable
 @JvmRecord
 data class CreateItemResponse(val message: String)
-```
-{{< /tab >}}
-{{< tab lang="java" >}}
-```java
-record CreateItemRequest(String name, int quantity) {}
-record CreateItemResponse(String message) {}
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -288,32 +337,6 @@ record CreateItemResponse(String message) {}
 -->
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-val itemName = "Widget"
-
-mokksy.post<CreateItemRequest>(name = "create-item") {
-  path("/items")
-  bodyMatchesPredicate("name should match") { it?.name == itemName }
-} respondsWith {
-  body = CreateItemResponse("Hello, $itemName!")
-  httpStatus = HttpStatusCode.Created
-  headers += "Foo" to "bar"
-}
-
-val result =
-  client.post("/items") {
-    contentType(ContentType.Application.Json)
-    setBody(CreateItemRequest(itemName, quantity = 3))
-  }
-
-result shouldNotBeNull {
-  status shouldBe HttpStatusCode.Created
-  headers["Foo"] shouldBe "bar"
-  body<CreateItemResponse>().message shouldBe "Hello, $itemName!"
-}
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 record CreateItemRequest(String name, int quantity) {}
@@ -342,6 +365,32 @@ assertThat(response.body()).isEqualTo("{\"message\":\"Hello, widget!\"}");
 assertThat(response.headers().firstValue("Foo")).hasValue("bar");
 ```
 {{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+val itemName = "Widget"
+
+mokksy.post<CreateItemRequest>(name = "create-item") {
+  path("/items")
+  bodyMatchesPredicate("name should match") { it?.name == itemName }
+} respondsWith {
+  body = CreateItemResponse("Hello, $itemName!")
+  httpStatus = HttpStatusCode.Created
+  headers += "Foo" to "bar"
+}
+
+val result =
+  client.post("/items") {
+    contentType(ContentType.Application.Json)
+    setBody(CreateItemRequest(itemName, quantity = 3))
+  }
+
+result shouldNotBeNull {
+  status shouldBe HttpStatusCode.Created
+  headers["Foo"] shouldBe "bar"
+  body<CreateItemResponse>().message shouldBe "Hello, $itemName!"
+}
+```
+{{< /tab >}}
 {{< /code-tabs >}}
 
 <!--- INCLUDE
@@ -365,28 +414,6 @@ pass a `kotlin.reflect.KClass` / `java.lang.Class` token using the named `reques
 -->
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-mokksy.post(requestType = CreateItemRequest::class) {
-  path("/items/validated")
-  bodyMatchesPredicate("name=widget and quantity>=5") {
-    it?.name == "widget" && (it.quantity) >= 5
-  }
-} respondsWith {
-  body = "accepted"
-  httpStatus = HttpStatusCode.Created
-}
-
-val accepted =
-  client.post("/items/validated") {
-    contentType(ContentType.Application.Json)
-    setBody(CreateItemRequest("widget", quantity = 10))
-  }
-
-accepted.status shouldBe HttpStatusCode.Created
-accepted.bodyAsText() shouldBe "accepted"
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 mokksy.post(
@@ -409,6 +436,28 @@ var accepted = httpClient.send(
 );
 
 assertThat(accepted.statusCode()).isEqualTo(201);
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+mokksy.post(requestType = CreateItemRequest::class) {
+  path("/items/validated")
+  bodyMatchesPredicate("name=widget and quantity>=5") {
+    it?.name == "widget" && (it.quantity) >= 5
+  }
+} respondsWith {
+  body = "accepted"
+  httpStatus = HttpStatusCode.Created
+}
+
+val accepted =
+  client.post("/items/validated") {
+    contentType(ContentType.Application.Json)
+    setBody(CreateItemRequest("widget", quantity = 10))
+  }
+
+accepted.status shouldBe HttpStatusCode.Created
+accepted.bodyAsText() shouldBe "accepted"
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -529,6 +578,21 @@ It's an infix function, so it reads naturally next to the stub definition:
 -->
 
 {{< code-tabs >}}
+{{< tab lang="typescript" >}}
+```typescript
+await mokksy.register({
+  method: "DELETE",
+  path: "/accounts/42",
+  respond: { kind: "raw", status: 204 },
+});
+```
+{{< /tab >}}
+{{< tab lang="java" >}}
+```java
+mokksy.get(spec -> spec.path("/status-only"))
+    .respondsWithStatus(204);
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 mokksy.get { path("/ping") } respondsWithStatus HttpStatusCode.NoContent
@@ -536,12 +600,6 @@ mokksy.get { path("/ping") } respondsWithStatus HttpStatusCode.NoContent
 val response = client.get("/ping")
 
 response.status shouldBe HttpStatusCode.NoContent
-```
-{{< /tab >}}
-{{< tab lang="java" >}}
-```java
-mokksy.get(spec -> spec.path("/status-only"))
-    .respondsWithStatus(204);
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -552,8 +610,7 @@ mokksy.get(spec -> spec.path("/status-only"))
 
 ## One-time stubs
 
-Use `StubConfiguration(eventuallyRemove = true)` when a stub should match exactly once and then
-become ineligible for future requests. This is the supported property for once-only behavior.
+Use a one-time stub when only the first matching request should receive the response. The Rust server uses `once: true` in the stub JSON.
 
 <!--- INCLUDE
   @Test
@@ -561,22 +618,14 @@ become ineligible for future requests. This is the supported property for once-o
 -->
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-mokksy.get(
-  configuration =
-    StubConfiguration(
-      name = "single-use",
-      eventuallyRemove = true,
-    ),
-) {
-  path("/once")
-} respondsWith {
-  body = "First and only response"
-}
-
-client.get("/once").status shouldBe HttpStatusCode.OK
-client.get("/once").status shouldBe HttpStatusCode.NotFound
+{{< tab lang="typescript" >}}
+```typescript
+await mokksy.register({
+  method: "GET",
+  path: "/token",
+  once: true,
+  respond: { kind: "raw", body: { token: "test-token" } },
+});
 ```
 {{< /tab >}}
 {{< tab lang="java" >}}
@@ -603,6 +652,24 @@ var second = httpClient.send(
 assertThat(second.statusCode()).isEqualTo(404);
 ```
 {{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+mokksy.get(
+  configuration =
+    StubConfiguration(
+      name = "single-use",
+      eventuallyRemove = true,
+    ),
+) {
+  path("/once")
+} respondsWith {
+  body = "First and only response"
+}
+
+client.get("/once").status shouldBe HttpStatusCode.OK
+client.get("/once").status shouldBe HttpStatusCode.NotFound
+```
+{{< /tab >}}
 {{< /code-tabs >}}
 
 <!--- INCLUDE
@@ -624,26 +691,6 @@ the response lambda checks a coroutine `Semaphore` before returning the response
 -->
 
 {{< code-tabs >}}
-{{< tab lang="kotlin" >}}
-```kotlin
-val semaphore = Semaphore(permits = 0)
-
-mokksy.post {
-  path("/jobs")
-} respondsWith {
-  semaphore.availablePermits shouldBe 0
-  body = "accepted"
-  httpStatus = HttpStatusCode.Accepted
-  semaphore.release()
-}
-
-val response = client.post("/jobs")
-
-response.status shouldBe HttpStatusCode.Accepted
-response.bodyAsText() shouldBe "accepted"
-semaphore.availablePermits shouldBe 1
-```
-{{< /tab >}}
 {{< tab lang="java" >}}
 ```java
 var semaphore = new Semaphore(0);
@@ -666,6 +713,26 @@ var result = httpClient.send(
 assertThat(result.statusCode()).isEqualTo(202);
 assertThat(result.body()).isEqualTo("accepted");
 assertThat(semaphore.availablePermits()).isEqualTo(1);
+```
+{{< /tab >}}
+{{< tab lang="kotlin" >}}
+```kotlin
+val semaphore = Semaphore(permits = 1, acquiredPermits = 1)
+
+mokksy.post {
+  path("/jobs")
+} respondsWith {
+  semaphore.availablePermits shouldBe 0
+  body = "accepted"
+  httpStatus = HttpStatusCode.Accepted
+  semaphore.release()
+}
+
+val response = client.post("/jobs")
+
+response.status shouldBe HttpStatusCode.Accepted
+response.bodyAsText() shouldBe "accepted"
+semaphore.availablePermits shouldBe 1
 ```
 {{< /tab >}}
 {{< /code-tabs >}}

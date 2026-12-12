@@ -1,20 +1,27 @@
 ---
+draft: true
 title: "Koog"
 weight: 70
 toc: true
-description: Test Koog applications against AI-Mocks provider endpoints. This guide uses a verified OpenAI-backed Spring Boot example for chat, streaming, moderation, and failure paths.
+description: Test Koog applications against Mokksy AI provider endpoints. This guide uses a verified OpenAI-backed Spring Boot example for chat, streaming, moderation, and failure paths.
 summary: |-
-  Use AI-Mocks with Koog applications; the verified example on this page tests an OpenAI-backed application without real provider calls.
+  Use Mokksy with Koog applications; the verified example on this page tests an OpenAI-backed application without real provider calls.
 ---
 
-Koog is an AI framework, so the appropriate AI-Mocks module depends on the provider configured in
-your application. Use the corresponding [AI-Mocks provider guide](../../ai-mocks/) when Koog is
+{{< callout type="info" >}}
+The sample repository below uses the 0.x Kotlin API (`MockOpenai`). With version 1.0, start a
+[Mokksy client](../../mokksy/clients/), point Koog at `mokksy.baseUrl()`, and register the same stubs with
+[`openaiChat`, `openaiEmbeddings`, and `openaiModeration`](../../ai/openai/).
+{{< /callout >}}
+
+Koog is an AI framework, so the mock to use depends on the provider configured in
+your application. Use the corresponding [provider guide](../../ai/) when Koog is
 configured for a supported provider.
 
 The verified end-to-end example on this page is the OpenAI-backed pattern from the
 [`koog-spring-boot-assistant`](https://github.com/kpavlov/koog-spring-boot-assistant/tree/main/integration-tests/src/test/kotlin/com/example/it)
 integration tests. In that setup, Koog talks to an OpenAI-compatible provider, so the integration
-point is [AI-Mocks OpenAI](../../ai-mocks/openai/) rather than plain Mokksy. The tests start
+point is the [OpenAI mock](../../ai/openai/) rather than raw HTTP stubs. The tests start
 `MockOpenai`, point Koog at `mockOpenai.baseUrl()`, and exercise the real Spring Boot application
 through HTTP and WebSocket clients.
 
@@ -175,7 +182,7 @@ routes in addition to chat endpoints.
 ## Source and next steps
 
 - [Koog Spring Boot Assistant integration tests](https://github.com/kpavlov/koog-spring-boot-assistant/tree/main/integration-tests/src/test/kotlin/com/example/it)
-- [AI-Mocks providers](../../ai-mocks/)
-- [AI-Mocks OpenAI](../../ai-mocks/openai/)
+- [AI providers](../../ai/)
+- [OpenAI mock](../../ai/openai/)
 - [Spring Boot](../spring-boot/)
 - [OpenAI SDK](../openai-sdk/)

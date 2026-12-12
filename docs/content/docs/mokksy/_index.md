@@ -1,16 +1,15 @@
 ---
 title: Mokksy
 weight: 10
-description: Mock HTTP APIs with real-world behavior in Kotlin and Java integration tests.
+description: Mock HTTP APIs with real-world behavior in any language.
 summary: |-
-  Mokksy is a mock HTTP server for Kotlin and Java integration testing. Use it to test real HTTP behavior, SSE, streaming APIs, deterministic failures, retries, and timeouts.
+  Mokksy is a Rust-powered mock server for HTTP and SSE integration tests. Test streaming, retries, timeouts, and deterministic failures in any language.
 ---
-[![Maven Central](https://img.shields.io/maven-central/v/dev.mokksy/mokksy.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/dev.mokksy/mokksy)
 [![GitHub stars](https://img.shields.io/github/stars/mokksy/mokksy?style=social)](https://github.com/mokksy/mokksy)
 
 ## Why Mokksy?
 
-Mokksy replaces external HTTP dependencies in integration tests. Point your application or SDK client at a local Mokksy server, define the responses you expect, and run the test without real network calls.
+Mokksy replaces external HTTP dependencies in integration tests. Point your application or SDK client at a local Mokksy server, define the responses you expect, and run the test without calling external services.
 
 It is especially useful when static JSON responses are not enough: streaming APIs, Server-Sent Events (SSE), delayed chunks, retry scenarios, file uploads, and failure paths.
 
@@ -18,14 +17,11 @@ It is especially useful when static JSON responses are not enough: streaming API
 
 - **Streaming Support**: true support for streaming responses and [Server-Side Events (SSE)][sse]
 - **Response Control**: define HTTP status, headers, body content, stream chunks, and delays in test code
-- **Per-Request Test Logic**: run Kotlin or Java code inside response builders and predicate matchers when requests are evaluated
 - **Delay Simulation**: simulate response delays and delays between individual chunks
 - **Failure Simulation**: model rate limits, retry-after responses, malformed payloads, hanging streams, and timeout paths
 - **Specificity-Based Matching**: When multiple stubs match a request, Mokksy automatically selects the most specific
   one — no explicit priority configuration required for common cases
-- **Ktor Integration**: Embed Mokksy into any existing Ktor application via `Application.mokksy()` and `Route.mokksy()`
-  extension functions — including behind authentication middleware
-- **AI-Mocks Layer**: use provider-specific OpenAI, Anthropic, Gemini, Ollama, and A2A mocks when the dependency is an AI API
+- **AI and agent APIs**: mock OpenAI, Anthropic, Gemini, and Ollama APIs, [MCP tools, prompts, and resources](../ai/mcp/), and A2A agents
 
 ## Product architecture
 
@@ -38,41 +34,23 @@ Client opens SSE connection -> Mokksy sends event chunks -> Client handles compl
 ```
 
 ```text
-AI-Mocks provider DSL -> Mokksy HTTP/SSE server -> OpenAI/Anthropic/Gemini-compatible responses
+Provider stub builders -> Mokksy HTTP/SSE server -> OpenAI/Anthropic/Gemini-compatible responses
 ```
 
-Mokksy is the core HTTP and SSE mock server. AI-Mocks is built on top of Mokksy and adds provider-specific APIs for AI SDKs.
+The [standalone Rust server](./server/) handles matching, streaming, and the request journal. Configure it through [client libraries or plain HTTP](./clients/), or load stubs from YAML.
 
 ## Quick start
 
 Start with [Quick Start (5 minutes)](./quick-start/) if you want the shortest path from an empty test to a running local mock server.
 Then use [First integration test](./first-integration-test/) to wire Mokksy into application code and verify the request journal.
 
-## Sections
+## Reference
 
-### Guides
-
-- [Quick Start (5 minutes)](./quick-start/) — install Mokksy and run the first stub
-- [First integration test](./first-integration-test/) — replace a real HTTP dependency
-- [Failure simulation](./failure-simulation/) — delays, timeouts, rate limits, and malformed streams
-- [Streaming and SSE](./streaming/) — test SSE, chunked responses, and long-lived streams
-
-### Reference
-
-- [Stubbing responses](./stubbing/) — GET, POST, typed body, status-only
-- [Request matching](./request-matching/) — matchers, specificity, priority
-- [Verification and request journal](./verification/) — verify stubs, journal modes
-- [Multipart and file uploads](./multipart/) — forms, uploaded files, multipart/mixed
-
-### Operations
-
-- [File-based configuration](./file-config/) — load stubs from YAML
-- [Docker](./docker/) — run Mokksy as a standalone mock server
-- [Ktor integration](./ktor/) — embed Mokksy directly in an existing Ktor application
-
-### Related sections
-
-- [Integrations](../integrations/) — Spring Boot, Ktor, Quarkus, SDKs, and AI frameworks
-- [Compare and migrate](../compare/) — evaluate Mokksy and plan migrations
+- [Standalone Rust server](./server/) for installation and configuration
+- [Stub format and matching](./server/#stub-format)
+- [Scripted streams and connection drops](./server/#scripted-streams)
+- [Server clients and request verification](./clients/)
+- [Integrations](../integrations/) for applications and SDKs
+- [WireMock comparison](../compare/wiremock/)
 
 [sse]: https://html.spec.whatwg.org/multipage/server-sent-events.html "Server-Side Events Specification"

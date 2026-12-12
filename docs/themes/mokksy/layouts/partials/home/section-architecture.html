@@ -1,0 +1,37 @@
+{{ $arch := hugo.Data.home.architecture }}
+<section class="section" aria-label="{{ $arch.aria_label }}">
+  <div class="section-inner reveal">
+    <p class="section-label">{{ $arch.label }}</p>
+    <h2 class="section-title">{{ $arch.title }}</h2>
+    <p class="section-sub">{{ $arch.sub | replaceRE `\n+` " " | strings.TrimSpace }}</p>
+
+    <div class="architecture-cards">
+      {{ range $arch.cards }}
+      <article class="arch-card reveal">
+        <div class="arch-icon" aria-hidden="true">{{ .icon }}</div>
+        <h3>{{ .title }}</h3>
+        <div class="arch-description">{{ .description | markdownify }}</div>
+        <a href="{{ .href | relURL }}" class="arch-action">{{ .action }} →</a>
+      </article>
+      {{ end }}
+    </div>
+
+    {{ if $arch.relationship }}
+    <div class="arch-relationship reveal">
+      {{ $arch.relationship | safeHTML }}
+    </div>
+    {{ end }}
+
+    {{ if $arch.diagrams }}
+    {{ .Store.Set "hasMermaid" true }}
+    <div class="architecture-diagrams reveal">
+      {{ range $arch.diagrams }}
+      <div class="diagram-card">
+        <h4>{{ .title }}</h4>
+        <pre class="mermaid">{{ .content | htmlEscape | safeHTML }}</pre>
+      </div>
+      {{ end }}
+    </div>
+    {{ end }}
+  </div>
+</section>

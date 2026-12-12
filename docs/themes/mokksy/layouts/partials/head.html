@@ -45,7 +45,8 @@
 {{- $layout := resources.Get "css/layout.css" }}
 {{- $docs   := resources.Get "css/docs.css" }}
 {{- $chroma := resources.Get "css/chroma.css" }}
-{{- $bundle := slice $base $layout $docs $chroma | resources.Concat "css/bundle.css" | minify | fingerprint }}
+{{- $search := resources.Get "css/search.css" }}
+{{- $bundle := slice $base $layout $docs $chroma $search | resources.Concat "css/bundle.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $bundle.RelPermalink }}" integrity="{{ $bundle.Data.Integrity }}">
 
 <!-- Favicons -->

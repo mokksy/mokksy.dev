@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Streaming and SSE"
 weight: 50
 toc: true
@@ -9,6 +10,8 @@ description: |-
 summary: |-
   Mock true Server-Sent Events (SSE) and chunked streaming responses with Mokksy. Test real-time data flow, stream timing, and long-lived connections from Kotlin and Java.
 ---
+For the TypeScript examples, start the Rust server and create a client using the [Quick Start](../quick-start/).
+
 ## Server-Sent Events (SSE)
 
 [Server-Sent Events (SSE)][sse] allow a server to push updates to the client over a single, long-lived HTTP connection.
@@ -59,6 +62,42 @@ class StreamingTest {
     suspend fun testSse() {
 -->
 {{< code-tabs >}}
+{{< tab lang="typescript" >}}
+```typescript
+await mokksy.register({
+  method: "POST",
+  path: "/sse",
+  respond: {
+    kind: "stream", framing: "sse",
+    steps: [{ chunk: "One", delayMs: 200 }, { chunk: "Two", delayMs: 50 }],
+  },
+});
+
+const response = await fetch(`${mokksy.baseUrl}/sse`, { method: "POST" });
+assert.equal(response.status, 200);
+assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream/);
+assert.match(await response.text(), /data: One\r?\n\r?\ndata: Two/);
+```
+{{< /tab >}}
+{{< tab lang="java" >}}
+```java
+mokksy.post(spec -> spec.path("/sse"))
+    .respondsWithSseStream(builder -> builder
+        .chunk(SseEvent.data("One"))
+        .chunk(SseEvent.data("Two")));
+
+var response = httpClient.send(
+    HttpRequest.newBuilder()
+        .uri(URI.create(mokksy.baseUrl() + "/sse"))
+        .POST(HttpRequest.BodyPublishers.noBody())
+        .build(),
+    HttpResponse.BodyHandlers.ofString()
+);
+
+assertThat(response.statusCode()).isEqualTo(200);
+assertThat(response.body()).isEqualTo("data: One\r\n\r\ndata: Two\r\n\r\n");
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 mokksy.post {
@@ -92,25 +131,6 @@ result shouldNotBeNull {
 }
 ```
 {{< /tab >}}
-{{< tab lang="java" >}}
-```java
-mokksy.post(spec -> spec.path("/sse"))
-    .respondsWithSseStream(builder -> builder
-        .chunk(SseEvent.data("One"))
-        .chunk(SseEvent.data("Two")));
-
-var response = httpClient.send(
-    HttpRequest.newBuilder()
-        .uri(URI.create(mokksy.baseUrl() + "/sse"))
-        .POST(HttpRequest.BodyPublishers.noBody())
-        .build(),
-    HttpResponse.BodyHandlers.ofString()
-);
-
-assertThat(response.statusCode()).isEqualTo(200);
-assertThat(response.body()).isEqualTo("data: One\r\n\r\ndata: Two\r\n\r\n");
-```
-{{< /tab >}}
 {{< /code-tabs >}}
 
 ## Long-lived SSE streams
@@ -125,6 +145,14 @@ To keep it open (e.g. for clients that reconnect on close), end the flow with `a
     suspend fun testLongLivedSse() {
 -->
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+mokksy.post(spec -> spec.path("/sse-ll"))
+    .respondsWithSseStream(stream -> stream
+        .chunks(Stream.generate(() -> SseEvent.data("heartbeat")))
+        .delayBetweenChunksMillis(1_000));
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 mokksy.post {
@@ -135,14 +163,6 @@ mokksy.post {
     awaitCancellation()
   }
 }
-```
-{{< /tab >}}
-{{< tab lang="java" >}}
-```java
-mokksy.post(spec -> spec.path("/sse-ll"))
-    .respondsWithSseStream(stream -> stream
-        .chunks(Stream.generate(() -> SseEvent.data("heartbeat")))
-        .delayBetweenChunksMillis(1_000));
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -159,6 +179,15 @@ Use `delayBetweenChunks` when you want to verify that a client handles events as
     suspend fun testSseWithChunkDelays() {
 -->
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+mokksy.get(spec -> spec.path("/events"))
+    .respondsWithSseStream(stream -> stream
+        .delayBetweenChunksMillis(100)
+        .chunk(SseEvent.data("{\"status\":\"accepted\"}"))
+        .chunk(SseEvent.data("{\"status\":\"processed\"}")));
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 mokksy.get {
@@ -168,15 +197,6 @@ mokksy.get {
   chunks += ServerSentEvent(data = """{"status":"accepted"}""")
   chunks += ServerSentEvent(data = """{"status":"processed"}""")
 }
-```
-{{< /tab >}}
-{{< tab lang="java" >}}
-```java
-mokksy.get(spec -> spec.path("/events"))
-    .respondsWithSseStream(stream -> stream
-        .delayBetweenChunksMillis(100)
-        .chunk(SseEvent.data("{\"status\":\"accepted\"}"))
-        .chunk(SseEvent.data("{\"status\":\"processed\"}")));
 ```
 {{< /tab >}}
 {{< /code-tabs >}}
@@ -193,6 +213,15 @@ Use `respondsWithStream` for non-SSE streaming responses, such as line-delimited
     suspend fun testPlainTextStream() {
 -->
 {{< code-tabs >}}
+{{< tab lang="java" >}}
+```java
+mokksy.get(spec -> spec.path("/download"))
+    .respondsWithStream(stream -> stream
+        .delayBetweenChunksMillis(50)
+        .chunk("part-1\n")
+        .chunk("part-2\n"));
+```
+{{< /tab >}}
 {{< tab lang="kotlin" >}}
 ```kotlin
 mokksy.get {
@@ -202,15 +231,6 @@ mokksy.get {
   chunks += "part-1\n"
   chunks += "part-2\n"
 }
-```
-{{< /tab >}}
-{{< tab lang="java" >}}
-```java
-mokksy.get(spec -> spec.path("/download"))
-    .respondsWithStream(stream -> stream
-        .delayBetweenChunksMillis(50)
-        .chunk("part-1\n")
-        .chunk("part-2\n"));
 ```
 {{< /tab >}}
 {{< /code-tabs >}}

@@ -1,7 +1,7 @@
 {
-  "name": "Mokksy & AI-Mocks",
+  "name": "Mokksy",
   "short_name": "mokksy",
-  "description": "Mock HTTP and LLM servers for Kotlin and JVM",
+  "description": "Rust-powered HTTP, SSE, and AI mocking for integration tests",
   "icons": [
     { "src": "/favicons/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/favicons/android-chrome-512x512.png",  "sizes": "512x512",  "type": "image/png" }

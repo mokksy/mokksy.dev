@@ -1,0 +1,16 @@
+{{- /* Client-side search index: [{t,u,s,d,c}] */ -}}
+{{- $pages := site.RegularPages | union (where site.Pages "Kind" "in" "section") -}}
+[
+{{- $first := true -}}
+{{- range $pages -}}
+{{- if and .Title (not .Params.headless) -}}
+{{- $desc := or .Description .Summary | plainify | strings.TrimSpace | truncate 200 -}}
+{{- if $first }}{{ else }},{{ end }}{{- $first = false -}}
+{"t": {{ .Title | jsonify }},
+ "u": {{ .RelPermalink | jsonify }},
+ "s": {{ (.Section | humanize) | jsonify }},
+ "d": {{ $desc | jsonify }},
+ "c": {{ .Plain | truncate 6000 | jsonify }} }
+{{- end -}}
+{{- end -}}
+]

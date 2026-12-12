@@ -17,6 +17,11 @@ outputFormats:
     mediaType: text/plain
     isPlainText: true
     notAlternative: true
+  search:
+    name: search
+    baseName: search-index
+    mediaType: application/json
+    isPlainText: true
 
 outputs:
   home:
@@ -24,6 +29,7 @@ outputs:
     - RSS
     - llms
     - llmsfull
+    - search
 
 services:
   googleAnalytics:

@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.className = 'tab-btn' + (i === defaultIdx ? ' active' : '');
         btn.type = 'button';
         btn.dataset.lang = lang;
-        btn.textContent = lang.charAt(0).toUpperCase() + lang.slice(1);
+        btn.textContent = lang === 'typescript' ? 'TypeScript' : lang.charAt(0).toUpperCase() + lang.slice(1);
         btn.setAttribute('role', 'tab');
         btn.setAttribute('aria-controls', panelId);
         btn.setAttribute('aria-selected', i === defaultIdx ? 'true' : 'false');

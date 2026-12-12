@@ -32,8 +32,7 @@ pipelines, and internal platform dependencies.
 This is a routing guide for Spring Boot projects. Use the linked Mokksy pages for the tested stub and verification APIs, and override your application's external base-URL property in the test profile or test fixture.
 
 - [First integration test](../../mokksy/first-integration-test/) for the end-to-end test shape
-- [Stubbing responses](../../mokksy/stubbing/) for response DSL examples
-- [Request matching](../../mokksy/request-matching/) for path, header, and body matching
+- [Stub format](../../mokksy/server/#stub-format) for response configuration and path, header, and body matching
 
-If the dependency is OpenAI, Anthropic, Gemini, Ollama, or A2A, use [AI-Mocks](../../ai-mocks/)
-instead of raw Mokksy.
+If the dependency is OpenAI, Anthropic, Gemini, Ollama, or A2A, use Mokksy's [AI API mocks](../../ai/)
+instead of raw HTTP stubs.

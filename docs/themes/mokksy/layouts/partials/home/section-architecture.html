@@ -23,11 +23,12 @@
     {{ end }}
 
     {{ if $arch.diagrams }}
+    {{ .Store.Set "hasMermaid" true }}
     <div class="architecture-diagrams reveal">
       {{ range $arch.diagrams }}
       <div class="diagram-card">
         <h4>{{ .title }}</h4>
-        <pre class="diagram">{{ .content }}</pre>
+        <pre class="mermaid">{{ .content | htmlEscape | safeHTML }}</pre>
       </div>
       {{ end }}
     </div>

@@ -2,119 +2,53 @@
 title: "Anthropic Java SDK"
 weight: 60
 toc: true
-description: Use AI-Mocks Anthropic with the official Anthropic Java SDK for deterministic Messages API and streaming integration tests.
+description: Test code that uses the official Anthropic Java SDK against a local Mokksy server.
 summary: |-
-  Configure the official Anthropic Java SDK to call AI-Mocks Anthropic from Kotlin integration tests.
+  Test code that uses the official Anthropic Java SDK against a local Mokksy server.
 ---
 
-Use [AI-Mocks Anthropic](../../ai-mocks/anthropic/) when production code calls the official
-Anthropic Java SDK. Point the real SDK client at `anthropic.baseUrl()` so tests execute
-provider-shaped HTTP and streaming requests locally.
+Use Mokksy's [Anthropic mock](../../ai/anthropic/) when production code calls the official
+[anthropic-java](https://github.com/anthropics/anthropic-sdk-java). Your test runs the real SDK client against a local Mokksy server by replacing only the base
+URL and using a dummy credential.
 
 ```text
-Integration test -> Anthropic Java SDK -> AI-Mocks Anthropic -> Mokksy HTTP/SSE server
+Integration test -> anthropic-java client -> Mokksy
 ```
 
-The official SDK API shapes shown below are backed by
-[Anthropic SDK integration tests](https://github.com/mokksy/ai-mocks/tree/main/ai-mocks-anthropic/src/jvmTest/kotlin/dev/mokksy/aimocks/anthropic/official).
-This repository currently verifies the official Anthropic SDK from Kotlin; it also verifies
-LangChain4j usage separately.
+Set up a [Mokksy client](../../mokksy/clients/) first; `mokksy` below is a started `MokksyServer`.
 
 ## Configure the client
 
-The SDK requires an API key value during construction. Because `baseUrl()` routes the request to
-the local mock server, use a dummy value in tests rather than a live provider credential.
-
 ```kotlin
-import com.anthropic.client.AnthropicClient
-import com.anthropic.client.okhttp.AnthropicOkHttpClient
-import dev.mokksy.aimocks.anthropic.MockAnthropic
-
-val anthropic = MockAnthropic(verbose = true)
-
-val client: AnthropicClient =
-  AnthropicOkHttpClient.builder()
-    .apiKey("dummy-key-for-tests")
-    .baseUrl(anthropic.baseUrl())
-    .responseValidation(true)
+val client = AnthropicOkHttpClient.builder()
+    .apiKey("test-key")
+    .baseUrl(mokksy.baseUrl())
     .build()
 ```
 
-## Test the Messages API
-
-Register the request criteria and deterministic reply before invoking `client.messages().create(...)`.
+## Test a request
 
 ```kotlin
-import com.anthropic.models.messages.MessageCreateParams
-import io.kotest.matchers.shouldBe
-import kotlin.jvm.optionals.getOrNull
-
-anthropic.messages {
-  model = "claude-3-7-sonnet-latest"
-  maxTokens = 100
-  systemMessageContains("helpful assistant")
-  userMessageContains("say 'Hello!'")
-} responds {
-  messageId = "msg_test"
-  assistantContent = "Hello"
+mokksy.anthropic().messages()
+    .model("claude-sonnet-4-5")
+    .userMessageContains("say 'Hello!'") responds {
+    text = "Hello!"
+    finishReason = "end_turn"
 }
 
-val params =
-  MessageCreateParams.builder()
-    .model("claude-3-7-sonnet-latest")
-    .maxTokens(100)
-    .system("You are a helpful assistant.")
-    .addUserMessage("Just say 'Hello!' and nothing else")
-    .build()
-
-val result = client.messages().create(params)
-result.content().mapNotNull { it.text().getOrNull() }.first().text() shouldBe "Hello"
-```
-
-## Test streaming Messages
-
-The official SDK tests also configure streamed message content and consume it through
-`client.messages().createStreaming(...)`:
-
-```kotlin
-import com.anthropic.models.messages.MessageCreateParams
-import io.kotest.matchers.collections.shouldContainExactly
-import kotlin.time.Duration.Companion.milliseconds
-
-val tokens = listOf("All", " we", " need", " is", " Love")
-
-anthropic.messages {
-  model = "claude-3-7-sonnet-latest"
-  userMessageContains("What do we need?")
-} respondsStream {
-  responseChunks = tokens
-  delay = 50.milliseconds
-  delayBetweenChunks = 10.milliseconds
-  stopReason = "end_turn"
-}
-
-val params =
-  MessageCreateParams.builder()
-    .model("claude-3-7-sonnet-latest")
-    .maxTokens(100)
-    .addUserMessage("What do we need?")
-    .build()
-
-val received = mutableListOf<String>()
-client.messages().createStreaming(params).use { response ->
-  response.stream()
-    .filter { it.isContentBlockDelta() }
-    .forEachOrdered { chunk ->
-      received += chunk.asContentBlockDelta().delta().asText().text()
-    }
-}
-
-received shouldContainExactly tokens
+val message = client.messages().create(
+    MessageCreateParams.builder()
+        .model("claude-sonnet-4-5")
+        .maxTokens(100)
+        .addUserMessage("Just say 'Hello!'")
+        .build(),
+)
+println(message.content().first().text().get().text()) // Hello!
 ```
 
 ## Next steps
 
-- [Anthropic provider reference](../../ai-mocks/anthropic/) for the mock DSL, streaming options, and error responses
-- [LangChain4j](../langchain4j/) if your application uses Anthropic through LangChain4j
+- [Anthropic provider reference](../../ai/anthropic/) for streaming and error responses
+- [LangChain4j](../langchain4j/) if the SDK is hidden behind LangChain4j
 - [Spring Boot](../spring-boot/) or [Quarkus](../quarkus/) for application-level base URL configuration
 - [Integrations overview](../) for all client and framework guides

@@ -2,7 +2,7 @@
 Inner shortcode for {{< code-tabs >}}.
 
 Params:
-  lang     — language key for Chroma (default "text")
+  lang     — tab language and default Chroma language (default "text")
   filename — optional filename shown in header (default "")
 */}}
 
@@ -25,8 +25,14 @@ Params:
     </div>
     {{ end }}
     {{ $code := trim .Inner "\n" }}
-    {{ $code = replaceRE "^```[a-zA-Z]*\\s*\n?" "" $code }}
-    {{ $code = replaceRE "\n?```\\s*$" "" $code }}
-    {{ highlight (trim $code "\n") $lang "" }}
+    {{ $syntax := $lang }}
+    {{ $fence := split $code "\n" | first 1 }}
+    {{ $opening := index $fence 0 }}
+    {{ if and (hasPrefix $opening "```") (hasSuffix (strings.TrimSpace $code) "```") }}
+      {{ $syntax = strings.TrimPrefix "```" $opening | strings.TrimSpace | default $lang }}
+      {{ $code = replaceRE "^[^\n]*\n" "" $code }}
+      {{ $code = replaceRE "\n```[ \t\r\n]*$" "" $code }}
+    {{ end }}
+    {{ highlight (trim $code "\n") $syntax "" }}
   </div>
 </div>

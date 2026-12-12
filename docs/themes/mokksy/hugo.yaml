@@ -26,12 +26,11 @@ markup:
 
 params:
   description: >-
-    Mokksy & AI-Mocks — mock HTTP and LLM servers for Kotlin & JVM
+    Mokksy is a Rust mock server for HTTP, AI, and MCP integration tests.
   author: Konstantin Pavlov
   author_url: https://kpavlov.me
   github: https://github.com/mokksy
-  api_docs_mokksy: https://mokksy.github.io/mokksy/
-  api_docs_ai_mocks: https://mokksy.github.io/ai-mocks/
+  api_docs_mokksy: /docs/mokksy/server/#admin-api
   features:
     - icon: ⚡
       title: True Streaming
@@ -40,7 +39,7 @@ params:
     - icon: 🎯
       title: Request Matching
       description: >-
-        Fluent Kotlin DSL for matching requests by model, prompt content, parameters, and headers. Return different responses per scenario.
+        Match requests by path, model, prompt content, parameters, and headers. Return different responses per scenario.
     - icon: 💥
       title: Error Simulation
       description: >-
@@ -54,9 +53,9 @@ params:
       description: >-
         Point your existing Anthropic, OpenAI, or Gemini SDK client at the mock server URL. No code changes needed in your application.
     - icon: 🧪
-      title: Kotest Ready
+      title: Request verification
       description: >-
-        First-class Kotest integration with fluent assertions, concise test DSL, and full JUnit 5 support for Java teams.
+        Inspect which requests reached the server and which stubs matched.
 
 menus:
   main:
@@ -66,25 +65,16 @@ menus:
     - name: Docs
       url: /docs/
       weight: 20
-    - name: Mokksy API
-      url: https://mokksy.github.io/mokksy/
+    - name: Server API
+      url: /docs/mokksy/server/#admin-api
       weight: 30
-      params:
-        external: true
-    - name: AI-Mocks API
-      url: https://mokksy.github.io/ai-mocks/
-      weight: 40
-      params:
-        external: true
   footer:
     - name: Docs
       url: /docs/
       weight: 10
     - name: API Reference
-      url: https://mokksy.github.io/mokksy/
+      url: /docs/mokksy/server/#admin-api
       weight: 20
-      params:
-        external: true
     - name: GitHub
       url: https://github.com/mokksy
       weight: 30

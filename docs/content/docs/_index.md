@@ -1,44 +1,37 @@
 ---
-title: "Mokksy and AI-Mocks"
+title: "Mokksy"
 weight: 1
 summary: |-
-  Documentation for Mokksy and AI-Mocks. Start with HTTP integration testing, then add provider-specific AI mocks when your dependency is an LLM API.
+  Documentation for Mokksy. Mock HTTP, streaming, and AI provider APIs in integration tests.
 ---
 
-Mokksy helps Kotlin and Java teams replace external HTTP services in integration tests. Use it for deterministic stubs, real request matching, streaming responses, SSE, and failure simulation.
+Mokksy is a fast, standalone Rust server that replaces external HTTP services in integration tests. Register stubs, match requests, stream SSE responses, and reproduce failures from any language.
 
-AI-Mocks is built on Mokksy. Use it when the external dependency is an AI provider and you want OpenAI, Anthropic, Gemini, Ollama, or Agent-to-Agent API behavior without live provider credentials, rate limits, or provider outages.
+It can also mock OpenAI, Anthropic, Gemini, and Ollama responses, plus [MCP servers](./ai/mcp/) over Streamable HTTP and A2A agents.
 
 ## Start here
 
 - [Quick Start (5 minutes)](./mokksy/quick-start/)
 - [First integration test](./mokksy/first-integration-test/)
-- [Streaming and SSE](./mokksy/streaming/)
-- [Failure simulation](./mokksy/failure-simulation/)
+- [Scripted and live streams](./mokksy/server/#scripted-streams)
 
-## Products
+## Overview
 
-- [Mokksy overview](./mokksy/)
-- [AI-Mocks overview](./ai-mocks/)
+- [Mokksy](./mokksy/)
+- [AI APIs](./ai/)
 
-## Mokksy guides, reference, and operations
+## Server reference
 
-- [Stubbing responses](./mokksy/stubbing/)
-- [Request matching](./mokksy/request-matching/)
-- [Verification and request journal](./mokksy/verification/)
-- [Multipart and file uploads](./mokksy/multipart/)
-- [Streaming and SSE](./mokksy/streaming/)
-- [File-based configuration](./mokksy/file-config/)
-- [Docker](./mokksy/docker/)
+- [Standalone server](./mokksy/server/) for installation, YAML, and the admin API
+- [Stub format and request matching](./mokksy/server/#stub-format)
+- [Server clients](./mokksy/clients/) for TypeScript, Java, Kotlin, and Rust, with an HTTP example for Python
 
 ## Shared integrations
 
 - [Integrations overview](./integrations/)
 - [Spring Boot](./integrations/spring-boot/)
-- [Ktor](./mokksy/ktor/)
 - [Quarkus](./integrations/quarkus/)
 - [LangChain4j](./integrations/langchain4j/)
-- [Koog](./integrations/koog/)
 - [Spring AI](./integrations/spring-ai/)
 - [OpenAI SDK](./integrations/openai-sdk/)
 - [Anthropic SDK](./integrations/anthropic-sdk/)
@@ -47,15 +40,15 @@ AI-Mocks is built on Mokksy. Use it when the external dependency is an AI provid
 
 - [Mokksy vs WireMock](./compare/wiremock/)
 
-## AI-Mocks providers
+## AI APIs
 
-- [OpenAI](./ai-mocks/openai/)
-- [Anthropic](./ai-mocks/anthropic/)
-- [Gemini](./ai-mocks/gemini/)
-- [Ollama](./ai-mocks/ollama/)
-- [Agent-to-Agent Protocol (A2A)](./ai-mocks/a2a/)
+- [OpenAI](./ai/openai/)
+- [Anthropic](./ai/anthropic/)
+- [Gemini](./ai/gemini/)
+- [Ollama](./ai/ollama/)
+- [Model Context Protocol (MCP)](./ai/mcp/)
+- [Agent-to-Agent Protocol (A2A)](./ai/a2a/)
 
 ## API Reference
 
-- [Mokksy API](https://mokksy.github.io/mokksy/)
-- [AI Mocks API](https://mokksy.github.io/ai-mocks/)
+- [HTTP admin API](./mokksy/server/#admin-api)

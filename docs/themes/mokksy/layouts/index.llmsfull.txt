@@ -11,7 +11,7 @@
 {{- if .IsSection }}
 {{ template "llmsfull-section-toc" . }}
 {{- else }}
-- [{{ .Title }}]({{ .Permalink | replaceRE "/$" "" }}.md): {{ with .Description }}{{ . }}{{ else }}{{ .Title }}{{ end }}
+- [{{ .Title }}]({{ .Permalink }}): {{ with .Description }}{{ . }}{{ else }}{{ .Title }}{{ end }}
 {{- end }}
 {{- end }}
 {{- end }}

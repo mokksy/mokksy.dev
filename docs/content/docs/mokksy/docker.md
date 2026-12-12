@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Docker"
 weight: 90
 toc: true
@@ -7,6 +8,9 @@ summary: |-
 ---
 
 The `mokksy/server-jvm` image runs Mokksy as a standalone HTTP mock server. Stubs are loaded from a YAML file at startup, before the server begins accepting connections.
+
+To run without a JVM, use the standalone Rust [`mokksy`](../../mokksy/server/) binary, which reads the same
+stubs file. This image is the JVM server.
 
 ## Quick start
 

@@ -5,93 +5,54 @@ build:
   render: never
 ---
 
-<!--- CLEAR -->
-<!--- INCLUDE
-import dev.mokksy.mokksy.Mokksy
-import dev.mokksy.mokksy.start
-import dev.mokksy.mokksy.MokksyServer
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.java.Java
-import io.ktor.client.request.get
-import io.ktor.client.request.post
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.HttpStatusCode
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.runBlocking
+```typescript
+import { MokksyClient, MokksyServer } from "@mokksy/mokksy";
 
-val client = HttpClient(Java)
-fun main() = runBlocking {
--->
-```kotlin
-// Create mock server
-val mokksy = Mokksy().start()
+using server = await MokksyServer.start();
+const mokksy = new MokksyClient(server.baseUrl);
 
-// Simulate rate limit with Retry-After
-mokksy.post {
-    path("/payments")
-} respondsWith {
-    httpStatus = HttpStatusCode.TooManyRequests
-    headers["Retry-After"] = "30"
-    body = """{"error":"rate_limited","retry_after":30}"""
-}
+await mokksy.register({
+  method: "POST",
+  path: "/payments",
+  respond: {
+    kind: "raw", status: 429,
+    headers: { "Retry-After": "30" },
+    body: { error: "rate_limited" },
+  },
+});
 
-// Simulate slow response (timeout testing)
-mokksy.get {
-    path("/slow-report")
-} respondsWith {
-    delay = 5.seconds
-    body = "report-data"
-}
-
-// Simulate partial failure - stream that never completes
-mokksy.get {
-    path("/hanging-stream")
-} respondsWithStream {
-    chunks += "data: started\n\n"
-    // Flow never completes - client hits read timeout
-}
-
-// Call the rate-limited endpoint
-val response = client.post(mokksy.baseUrl() + "/payments") {
-    setBody("""{"amount":100}""")
-}
-println("Rate limited: ${response.status}") // 429
+const response = await fetch(`${mokksy.baseUrl}/payments`, {
+  method: "POST",
+});
+console.log(response.status, response.headers.get("retry-after")); // 429 30
 ```
-<!--- SUFFIX
-}
--->
-<!--- KNIT example-home-failure-01.kt -->
 
 ```java
-// Create mock server
-var mokksy = Mokksy.create().start();
+try (var mokksy = MokksyServer.start()) {
+    mokksy.register("""
+        {"method":"POST","path":"/payments","respond":{"kind":"raw","status":429,
+            "headers":{"Retry-After":"30"},"body":{"error":"rate_limited"}
+        }}
+    """);
 
-// Simulate rate limit with Retry-After
-mokksy.post(spec -> spec.path("/payments"))
-    .respondsWith(response -> response
-        .status(429)
-        .header("Retry-After", "30")
-        .body("{\"error\":\"rate_limited\",\"retry_after\":30}"));
+    var request = HttpRequest.newBuilder(URI.create(mokksy.baseUrl() + "/payments"))
+        .POST(HttpRequest.BodyPublishers.noBody()).build();
+    var reply = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    System.out.println(reply.statusCode()); // 429
+}
+```
 
-// Simulate slow response (timeout testing)
-mokksy.get(spec -> spec.path("/slow-report"))
-    .respondsWith(response -> response
-        .delayMillis(5_000)
-        .body("report-data"));
+```kotlin
+MokksyServer.start().use { mokksy ->
+    mokksy.register("""
+        {"method":"POST","path":"/payments","respond":{"kind":"raw","status":429,
+            "headers":{"Retry-After":"30"},"body":{"error":"rate_limited"}
+        }}
+    """.trimIndent())
 
-// Simulate partial failure - stream that never completes
-mokksy.get(spec -> spec.path("/hanging-stream"))
-    .respondsWithStream(stream -> stream
-        .chunk("data: started\n\n")
-        .chunks(Stream.generate(() -> "heartbeat"))
-        .delayBetweenChunksMillis(1_000));
-
-// Call the rate-limited endpoint
-var response = httpClient.send(
-    HttpRequest.newBuilder()
-        .uri(URI.create(mokksy.baseUrl() + "/payments"))
-        .POST(BodyPublishers.ofString("{\"amount\":100}"))
-        .build(),
-    BodyHandlers.ofString());
-System.out.println("Rate limited: " + response.statusCode()); // 429
+    val request = HttpRequest.newBuilder(URI.create(mokksy.baseUrl() + "/payments"))
+        .POST(HttpRequest.BodyPublishers.noBody()).build()
+    val reply = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
+    println(reply.statusCode()) // 429
+}
 ```
